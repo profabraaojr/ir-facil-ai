@@ -15,7 +15,7 @@ test('mostra aviso de independência e os 6 caminhos', async () => {
   render(<App />)
   expect(screen.getByText(/Não possui vínculo institucional/)).toBeInTheDocument()
   await screen.findByRole('button', { name: 'Começar minha declaração' })
-  for (const t of ['Começar minha declaração', 'Continuar declaração', 'Organizar meus documentos',
+  for (const t of ['Tutor de tela (programa da Receita)', 'Começar minha declaração', 'Continuar declaração', 'Organizar meus documentos',
     'Consultar pendências', 'Consultar orientações fiscais', 'Configurações e privacidade'])
     expect(screen.getByRole('button', { name: t })).toBeInTheDocument()
   expect(await screen.findByText('25% concluído')).toBeInTheDocument()

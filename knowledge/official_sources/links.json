@@ -1,0 +1,72 @@
+[
+  {
+    "id": "meu_imposto_de_renda",
+    "titulo": "Central do Imposto de Renda (Receita Federal)",
+    "url": "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda",
+    "descricao": "Visão geral, notícias e orientações do IR",
+    "verificado_em": "2026-12-30"
+  },
+  {
+    "id": "declarar_ir",
+    "titulo": "Declarar meu Imposto de Renda",
+    "url": "https://www.gov.br/pt-br/servicos/declarar-meu-imposto-de-renda",
+    "descricao": "Como obter e usar o programa oficial de declaração",
+    "verificado_em": "2026-12-30"
+  },
+  {
+    "id": "consultar_meu_ir",
+    "titulo": "Consultar Meu Imposto de Renda",
+    "url": "https://www.gov.br/pt-br/servicos/consultar-meu-imposto-de-renda",
+    "descricao": "Consultar declarações e informações já entregues",
+    "verificado_em": "2026-12-30"
+  },
+  {
+    "id": "restituicao",
+    "titulo": "Consultar restituição",
+    "url": "https://www.gov.br/pt-br/servicos/consultar-restituicao-de-imposto-de-renda",
+    "descricao": "Situação da restituição",
+    "verificado_em": "2026-12-30"
+  },
+  {
+    "id": "malha_fiscal",
+    "titulo": "Entregar documentos de malha fiscal",
+    "url": "https://www.gov.br/pt-br/servicos/entregar-documentos-de-malha-fiscal-de-imposto-de-renda",
+    "descricao": "Pendências fiscais e malha",
+    "verificado_em": "2026-12-30"
+  },
+  {
+    "id": "retificar",
+    "titulo": "Retificar declaração",
+    "url": "https://www.gov.br/pt-br/servicos/retificar-lancamento-de-imposto-de-renda",
+    "descricao": "Corrigir declaração enviada",
+    "verificado_em": "2026-12-30"
+  },
+  {
+    "id": "perguntas_ir",
+    "titulo": "Perguntas frequentes — Imposto de Renda",
+    "url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/perguntas-frequentes/imposto-de-renda",
+    "descricao": "Respostas oficiais gerais",
+    "verificado_em": "2026-12-30"
+  },
+  {
+    "id": "atendimento_virtual",
+    "titulo": "Atendimento virtual da Receita Federal (e-CAC)",
+    "url": "https://www.gov.br/receitafederal/pt-br/canais_atendimento/atendimento-virtual",
+    "descricao": "Acesso ao e-CAC e serviços virtuais",
+    "verificado_em": "2026-12-30"
+  },
+  {
+    "id": "e_golpe",
+    "titulo": "Receita Federal — Golpes (e-Golpe)",
+    "url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/e-golpe",
+    "descricao": "Como identificar golpes",
+    "verificado_em": "2026-12-30"
+  },
+  {
+    "id": "meu_inss",
+    "titulo": "Meu INSS (informe de rendimentos de aposentadoria/pensão)",
+    "url": "https://meu.inss.gov.br/",
+    "descricao": "Informe de rendimentos do INSS",
+    "verificado_em": "2026-12-30"
+  }
+]

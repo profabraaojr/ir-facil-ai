@@ -67,3 +67,34 @@ def test_formato_invalido(tmp_path):
     (tmp_path / "x.exe").write_bytes(b"MZ")
     with pytest.raises(ValueError):
         analisar_arquivo(tmp_path / "x.exe")
+
+
+def test_docx_sintetico(tmp_path):
+    import zipfile
+    xml = ('<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+           "<w:body>" + "".join(f"<w:p><w:r><w:t>{l}</w:t></w:r></w:p>" for l in TEXTO.splitlines()) + "</w:body></w:document>")
+    with zipfile.ZipFile(tmp_path / "a.docx", "w") as z:
+        z.writestr("word/document.xml", xml)
+    p = analisar_arquivo(tmp_path / "a.docx")
+    assert p.tipo == "informe_rendimentos" and p.valores == [48000.0]
+
+
+def test_xlsx_sintetico_sem_avaliar_formula(tmp_path):
+    import openpyxl
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    for i, l in enumerate(TEXTO.splitlines(), 1):
+        ws.cell(i, 1, l)
+    ws.cell(9, 1, "=1+1")
+    wb.save(tmp_path / "a.xlsx")
+    assert analisar_arquivo(tmp_path / "a.xlsx").valores == [48000.0]
+
+
+def test_docx_xml_malicioso_rejeitado(tmp_path):
+    import zipfile
+    bomba = ('<?xml version="1.0"?><!DOCTYPE l [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;&a;&a;">]>'
+             '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:t>&b;</w:t></w:p></w:document>')
+    with zipfile.ZipFile(tmp_path / "x.docx", "w") as z:
+        z.writestr("word/document.xml", bomba)
+    with pytest.raises(Exception):  # noqa: B017
+        analisar_arquivo(tmp_path / "x.docx")

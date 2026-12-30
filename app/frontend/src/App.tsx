@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type Pergunta, type Status } from './api'
 import { Desbloqueio } from './Telas'
-import { Documentos, Auditoria } from './Telas'
+import { Documentos, Auditoria, Orientacoes, Privacidade, Tutor } from './Telas'
 
 const AVISO = 'Projeto independente e open source. Não possui vínculo institucional com a Receita Federal do Brasil.'
 const MENU = [
@@ -11,6 +11,7 @@ const MENU = [
   ['pendencias', 'Consultar pendências'],
   ['orientacoes', 'Consultar orientações fiscais'],
   ['config', 'Configurações e privacidade'],
+  ['tutor', 'Tutor de tela (programa da Receita)'],
 ] as const
 type Tela = (typeof MENU)[number][0] | 'inicio'
 
@@ -58,16 +59,11 @@ export default function App() {
           </nav>
         )}
         {(tela === 'comecar' || tela === 'continuar') && <Entrevista onMudou={atualizar} onSair={() => setTela('inicio')} />}
-        {tela === 'config' && (
-          <Painel titulo="Configurações e privacidade" onSair={() => setTela('inicio')}>
-            Seus dados ficam só neste computador, cifrados. Nada é enviado para a internet sem a sua permissão.
-          </Painel>
-        )}
+        {aberto && tela === 'config' && <Privacidade onSair={() => setTela('inicio')} />}
         {aberto && tela === 'documentos' && <Documentos onMudou={atualizar} onSair={() => setTela('inicio')} />}
         {aberto && tela === 'pendencias' && <Auditoria onSair={() => setTela('inicio')} />}
-        {tela === 'orientacoes' && (
-          <Painel titulo="Em breve" onSair={() => setTela('inicio')}>Esta função ainda está em construção.</Painel>
-        )}
+        {aberto && tela === 'orientacoes' && <Orientacoes onSair={() => setTela('inicio')} />}
+        {aberto && tela === 'tutor' && <Tutor onSair={() => setTela('inicio')} />}
       </main>
     </div>
   )

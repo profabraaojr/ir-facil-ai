@@ -114,6 +114,12 @@ def analisar_arquivo(caminho: Path, ano_esperado: int = 2026) -> Proposta:
     elif ext in {".jpg", ".jpeg", ".png"}:
         from .ocr import ocr_imagem
         texto, via_ocr = ocr_imagem(caminho), True
+    elif ext == ".docx":
+        from .office import ler_docx
+        texto, via_ocr = ler_docx(caminho), False
+    elif ext == ".xlsx":
+        from .office import ler_xlsx
+        texto, via_ocr = ler_xlsx(caminho), False
     elif ext == ".csv":
         texto, via_ocr = caminho.read_text(encoding="utf-8", errors="replace")[:200_000], False
     else:

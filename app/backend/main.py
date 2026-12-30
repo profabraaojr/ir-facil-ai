@@ -11,11 +11,15 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from agents.assistente import Assistente
 from agents.auditor.audit import AVISO_FINAL, auditar
 from agents.interviewer.flow import progresso, proxima, validar
+from agents.llm import OllamaLocal
+from agents.screen_tutor.tutor import ConsentimentoNegado, Tutor, capturar_e_orientar
 from core.database.store import Armazenamento, SenhaIncorreta
 from core.document_processing.extract import EXTENSOES, analisar_arquivo, pasta_autorizada
 from core.fiscal_rules.ex2027 import registro_2027
+from core.knowledge import guias
 
 EXERCICIO = 2027
 AVISO = ("Projeto independente e open source. Não possui vínculo institucional "
@@ -39,6 +43,15 @@ class Confirmacao(BaseModel):
     sha256: str
 
 
+class Pergunta(BaseModel):
+    texto: str
+
+
+class TextosTela(BaseModel):
+    titulo: str = ""
+    textos: list[str]
+
+
 class Senha(BaseModel):
     senha: str
 
@@ -54,9 +67,12 @@ class _Cofre:
         return self.banco
 
 
-def criar_app(db_path: Path, senha: str | None = None, token: str | None = None) -> FastAPI:
+def criar_app(db_path: Path, senha: str | None = None, token: str | None = None, llm=None) -> FastAPI:
     token = token or os.environ.get("IRFACIL_TOKEN") or secrets.token_urlsafe(24)
     cofre = _Cofre()
+    tutor = Tutor()
+    ollama = OllamaLocal()
+    ia = llm  # provedor injetável (testes); None = detectar Ollama local ao perguntar
     if senha is not None:
         try:
             cofre.banco = Armazenamento(db_path, senha)
@@ -185,5 +201,52 @@ def criar_app(db_path: Path, senha: str | None = None, token: str | None = None)
         banco = cofre()
         itens = auditar(banco.ler_tudo(EXERCICIO), banco.listar_documentos(), EXERCICIO - 1)
         return {"aviso": AVISO_FINAL, "apontamentos": [asdict(i) for i in itens]}
+
+    @app.get("/guias", dependencies=[Depends(auth)])
+    def listar_guias():
+        return guias.todos()
+
+    @app.post("/assistente", dependencies=[Depends(auth)])
+    def assistente(p: Pergunta):
+        cofre()
+        provedor = ia or (ollama if ollama.disponivel() else None)
+        return Assistente(provedor, EXERCICIO).perguntar(p.texto[:500])
+
+    def _tipos_confirmados() -> set[str]:
+        return {d["dados"]["tipo"] for d in cofre().listar_documentos() if d["confirmado"]}
+
+    @app.post("/tutor/autorizar", dependencies=[Depends(auth)])
+    def tutor_autorizar():
+        cofre().gravar(0, "tutor_autorizado", True, agente="usuario", origem="usuario")
+        tutor.autorizar()
+        return {"autorizado": True}
+
+    @app.post("/tutor/revogar", dependencies=[Depends(auth)])
+    def tutor_revogar():
+        cofre().gravar(0, "tutor_autorizado", False, agente="usuario", origem="usuario")
+        tutor.revogar()
+        return {"autorizado": False}
+
+    @app.post("/tutor/orientar", dependencies=[Depends(auth)])
+    def tutor_orientar():
+        try:
+            o = capturar_e_orientar(tutor, cofre().ler_tudo(EXERCICIO), _tipos_confirmados())
+        except ConsentimentoNegado as e:
+            raise HTTPException(403, "autorize a leitura de tela primeiro") from e
+        except (OSError, RuntimeError) as e:
+            raise HTTPException(500, "não consegui ler a tela") from e
+        return asdict(o)
+
+    @app.post("/tutor/orientar-texto", dependencies=[Depends(auth)])
+    def tutor_orientar_texto(t: TextosTela):
+        try:
+            o = tutor.orientar_textos(t.titulo, t.textos[:400], cofre().ler_tudo(EXERCICIO), _tipos_confirmados())
+        except ConsentimentoNegado as e:
+            raise HTTPException(403, "autorize a leitura de tela primeiro") from e
+        return asdict(o)
+
+    @app.get("/tutor/historico", dependencies=[Depends(auth)])
+    def tutor_historico():
+        return [asdict(o) for o in tutor.historico[-50:]]
 
     return app

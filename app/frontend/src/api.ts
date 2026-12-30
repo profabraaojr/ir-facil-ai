@@ -8,6 +8,8 @@ export type Proposta = {
   confianca: number; alertas: string[]; confirmado: boolean
 }
 export type Documento = { sha256: string; arquivo: string; dados: Proposta; confirmado: boolean }
+export type Guia = { titulo: string; texto: string; links: { id: string; titulo: string; url: string }[] }
+export type Orientacao = { ficha: string | null; mensagem: string; proximo_passo: string; erros_na_tela: string[]; bloqueada: boolean; fonte: string }
 export type Apontamento = {
   nivel: 'VERDE' | 'AMARELO' | 'VERMELHO'; problema: string; motivo: string
   documento: string | null; campo: string | null; orientacao: string; fonte_oficial: string | null
@@ -56,5 +58,11 @@ export const api = {
   documentos: () => req<Documento[]>('/documentos'),
   confirmar: (sha256: string) => req('/documentos/confirmar', post({ sha256 })),
   auditoria: () => req<{ aviso: string; apontamentos: Apontamento[] }>('/auditoria'),
+  guias: () => req<Record<string, Guia>>('/guias'),
+  assistente: (texto: string) => req<{ resposta: string; fontes: string[]; usou_ia: boolean }>('/assistente', post({ texto })),
+  tutorAutorizar: () => req('/tutor/autorizar', { method: 'POST' }),
+  tutorRevogar: () => req('/tutor/revogar', { method: 'POST' }),
+  tutorOrientar: () => req<Orientacao>('/tutor/orientar', { method: 'POST' }),
+  tutorHistorico: () => req<Orientacao[]>('/tutor/historico'),
   excluir: () => req('/declaracao', { method: 'DELETE' }),
 }

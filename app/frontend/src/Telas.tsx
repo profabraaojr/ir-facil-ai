@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type Apontamento, type Documento, ErroApi } from './api'
+import { api, type Apontamento, type Documento, ErroApi, type Guia, type Orientacao } from './api'
 
 const real = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const TIPOS: Record<string, string> = {
@@ -106,6 +106,82 @@ export function Auditoria({ onSair }: { onSair: () => void }) {
       ))}
       <p className="mt-3 text-sm text-slate-600">{aviso}</p>
       <button onClick={onSair} className="mt-3 rounded-lg bg-slate-200 px-5 py-3 text-lg">Voltar</button>
+    </section>
+  )
+}
+
+export function Orientacoes({ onSair }: { onSair: () => void }) {
+  const [guias, setGuias] = useState<Guia[]>([])
+  const [q, setQ] = useState('')
+  const [r, setR] = useState<{ resposta: string; usou_ia: boolean } | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  useEffect(() => { void api.guias().then((g) => setGuias(Object.values(g))) }, [])
+  const perguntar = async () => { setOcupado(true); try { setR(await api.assistente(q)) } finally { setOcupado(false) } }
+  return (
+    <section className="rounded-xl bg-white p-6 shadow">
+      <h2 className="mb-3 text-2xl font-bold">Orientações fiscais</h2>
+      <div className="mb-3 flex gap-2">
+        <input aria-label="Sua pergunta" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ex.: onde pego o informe do INSS?" className="flex-1 rounded-xl border-2 p-3" />
+        <button disabled={!q || ocupado} onClick={perguntar} className="rounded-xl bg-teal-700 px-5 text-white disabled:opacity-40">{ocupado ? 'Pensando…' : 'Perguntar'}</button>
+      </div>
+      {r && <p className="mb-4 whitespace-pre-wrap rounded bg-teal-50 p-3">{r.resposta}<br /><small>{r.usou_ia ? 'Resposta gerada por IA local a partir de fontes oficiais. Confira no link.' : 'Resposta direta das fontes oficiais.'}</small></p>}
+      <h3 className="mb-2 font-bold">Como conseguir seus documentos</h3>
+      {guias.map((g) => (
+        <article key={g.titulo} className="mb-2 rounded-xl border p-3">
+          <p className="font-semibold">{g.titulo}</p><p className="text-sm">{g.texto}</p>
+          {g.links.map((l) => <a key={l.id} href={l.url} target="_blank" rel="noreferrer" className="block text-sm text-teal-800 underline">{l.titulo}</a>)}
+        </article>
+      ))}
+      <button onClick={onSair} className="mt-2 rounded-lg bg-slate-200 px-5 py-3 text-lg">Voltar</button>
+    </section>
+  )
+}
+
+export function Tutor({ onSair }: { onSair: () => void }) {
+  const [auth, setAuth] = useState(false)
+  const [o, setO] = useState<Orientacao | null>(null)
+  const [msg, setMsg] = useState('')
+  const ver = async () => { try { setO(await api.tutorOrientar()); setMsg('') } catch { setMsg('Não consegui ler a tela agora.') } }
+  return (
+    <section className="rounded-xl bg-white p-6 shadow">
+      <h2 className="mb-3 text-2xl font-bold">Tutor de tela</h2>
+      <p className="mb-3">Eu só <b>olho</b> a janela que estiver aberta e explico o que fazer. Não clico, não digito e não envio nada. Telas de login, senha, código ou certificado eu não leio.</p>
+      {!auth
+        ? <button onClick={async () => { await api.tutorAutorizar(); setAuth(true) }} className="rounded-xl bg-teal-700 px-6 py-3 text-xl text-white">Autorizar leitura da tela</button>
+        : <div className="flex gap-2">
+            <button onClick={ver} className="rounded-xl bg-teal-700 px-6 py-3 text-xl text-white">Olhar minha tela agora</button>
+            <button onClick={async () => { await api.tutorRevogar(); setAuth(false); setO(null) }} className="rounded-xl bg-slate-200 px-6 py-3 text-xl">Parar de olhar</button>
+          </div>}
+      {msg && <p role="alert" className="mt-3 text-red-700">{msg}</p>}
+      {o && (
+        <div className={`mt-4 rounded-xl border-l-8 p-3 ${o.bloqueada ? 'border-amber-600 bg-amber-100' : 'border-teal-600 bg-teal-50'}`}>
+          <p className="font-semibold">{o.mensagem}</p><p className="mt-1"><b>Próximo passo:</b> {o.proximo_passo}</p>
+          {o.erros_na_tela.map((e) => <p key={e} className="text-sm text-red-800">⚠ {e}</p>)}
+          <p className="mt-1 text-xs text-slate-500">Leitura por {o.fonte === 'ocr' ? 'reconhecimento de texto (OCR)' : 'acessibilidade do Windows'}.</p>
+        </div>
+      )}
+      <button onClick={onSair} className="mt-4 rounded-lg bg-slate-200 px-5 py-3 text-lg">Voltar</button>
+    </section>
+  )
+}
+
+export function Privacidade({ onSair }: { onSair: () => void }) {
+  const [feito, setFeito] = useState(false)
+  const [conf, setConf] = useState(false)
+  return (
+    <section className="rounded-xl bg-white p-6 shadow">
+      <h2 className="mb-3 text-2xl font-bold">Configurações e privacidade</h2>
+      <ul className="mb-4 list-disc pl-6">
+        <li>Seus dados ficam só neste computador, cifrados.</li>
+        <li>A IA roda no seu computador (Ollama). Nada vai para a internet sem a sua permissão.</li>
+        <li>Não há telemetria. Documentos nunca são enviados.</li>
+      </ul>
+      {feito ? <p className="font-semibold text-teal-800">Dados da declaração apagados.</p>
+        : !conf ? <button onClick={() => setConf(true)} className="rounded-xl bg-red-700 px-5 py-3 text-white">Apagar os dados da minha declaração</button>
+        : <div><p className="mb-2 font-semibold">Isso apaga respostas e documentos lidos e não pode ser desfeito.</p>
+            <button onClick={async () => { await api.excluir(); setFeito(true) }} className="mr-2 rounded-xl bg-red-700 px-5 py-3 text-white">Sim, apagar</button>
+            <button onClick={() => setConf(false)} className="rounded-xl bg-slate-200 px-5 py-3">Cancelar</button></div>}
+      <div><button onClick={onSair} className="mt-4 rounded-lg bg-slate-200 px-5 py-3 text-lg">Voltar</button></div>
     </section>
   )
 }

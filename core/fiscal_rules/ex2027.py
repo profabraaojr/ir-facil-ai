@@ -20,7 +20,7 @@ def _pendente(sufixo: str, desc: str) -> Regra:
 
 
 REGRAS_2027 = [
-    _pendente("PRAZO_ENTREGA", "Datas de início e fim do envio da declaração"),
+    _pendente("PRAZO_ENTREGA", "Prazo de entrega: datas de início e fim do envio da declaração"),
     _pendente("OBRIGATORIEDADE", "Critérios de obrigatoriedade de declarar"),
     _pendente("TABELA_PROGRESSIVA", "Tabela progressiva e redução do imposto (Lei 15.270/2025)"),
     _pendente("DEDUCAO_DEPENDENTE", "Dedução por dependente"),

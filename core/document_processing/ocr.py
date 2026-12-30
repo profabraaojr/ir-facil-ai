@@ -28,3 +28,19 @@ def ocr_imagem(caminho: Path, idioma: str = "por", timeout: int = 90) -> str:
     if r.returncode != 0:
         raise RuntimeError("falha no OCR")
     return r.stdout
+
+
+def ocr_palavras(caminho: Path, idioma: str = "por", timeout: int = 90) -> list[dict]:
+    """Palavras com caixa delimitadora (para indicar visualmente onde olhar)."""
+    env = {**os.environ, "TESSDATA_PREFIX": str(TESSDATA)}
+    r = subprocess.run(
+        [_exe(), str(caminho), "stdout", "-l", idioma, "tsv"],
+        capture_output=True, text=True, encoding="utf-8", timeout=timeout, env=env, check=False)
+    if r.returncode != 0:
+        raise RuntimeError("falha no OCR")
+    out = []
+    for linha in r.stdout.splitlines()[1:]:
+        c = linha.split("\t")
+        if len(c) == 12 and c[11].strip() and float(c[10]) > 30:
+            out.append({"texto": c[11], "x": int(c[6]), "y": int(c[7]), "w": int(c[8]), "h": int(c[9])})
+    return out
