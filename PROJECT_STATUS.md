@@ -3,6 +3,7 @@
 ## Etapas concluídas
 - Etapa 1 — diagnóstico e planejamento (docs/architecture).
 ## Em andamento
+- (atualização 2026-12-30) Tauri compila (cargo check); OCR (Tesseract+por), endpoints de documentos e auditor prontos: 33 testes pytest.
 - Etapa 2 — falta Tauri (aguardando Build Tools/Windows SDK).
 - Etapa 4 — PDF digital feito; OCR de imagens, DOCX/XLSX/CSV pendentes.
 ## Implementado e testado (22 testes pytest + 1 Vitest, ruff limpo, build Vite OK)
@@ -13,7 +14,7 @@
 - Leitura de PDF: classificação, CPF mascarado, ano, valores, CNPJ, confiança, deduplicação por hash,
   detecção de prompt injection, pastas autorizadas. Resultado é sempre proposta não confirmada.
 ## Pendente
-- Tauri, endpoints de documentos + confirmação, OCR (Tesseract instalado), LLM/RAG/agentes, tutor de tela,
+- Telas de documentos e auditoria no frontend, DOCX/XLSX, LLM/RAG/agentes, tutor de tela, instalador, demo sintética.
   auditoria verde/amarelo/vermelho, CI, instaladores, demo sintética.
 ## Erros/limitações
 - IN do IRPF 2027 não publicada. 8 GB de RAM limitam modelos locais. Nenhum modelo Ollama baixado ainda.

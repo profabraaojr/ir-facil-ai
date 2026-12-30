@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS respostas (
 CREATE TABLE IF NOT EXISTS auditoria (
   id INTEGER PRIMARY KEY AUTOINCREMENT, quando TEXT NOT NULL, agente TEXT NOT NULL,
   operacao TEXT NOT NULL, chave TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS documentos (
+  sha256 TEXT PRIMARY KEY, arquivo TEXT NOT NULL, dados TEXT NOT NULL,
+  confirmado INTEGER NOT NULL DEFAULT 0, registrado_em TEXT NOT NULL);
 """
 
 
@@ -74,3 +77,29 @@ class Armazenamento:
 
     def trilha(self) -> list[tuple]:
         return self.con.execute("SELECT quando, agente, operacao, chave FROM auditoria").fetchall()
+
+
+    def registrar_documento(self, sha256: str, arquivo: str, dados: dict, *, agente: str) -> bool:
+        """False se já existia (duplicata): nada é gravado de novo."""
+        if self.con.execute("SELECT 1 FROM documentos WHERE sha256=?", (sha256,)).fetchone():
+            return False
+        self.con.execute(
+            "INSERT INTO documentos VALUES (?,?,?,0,?)",
+            (sha256, cifrar(self._chave, arquivo), cifrar(self._chave, json.dumps(dados)),
+             datetime.now(UTC).isoformat()),
+        )
+        self._log(agente, "registrar_documento", sha256[:12])
+        self.con.commit()
+        return True
+
+    def listar_documentos(self) -> list[dict]:
+        rows = self.con.execute("SELECT sha256, arquivo, dados, confirmado FROM documentos").fetchall()
+        return [{"sha256": h, "arquivo": decifrar(self._chave, a),
+                 "dados": json.loads(decifrar(self._chave, d)), "confirmado": bool(c)}
+                for h, a, d, c in rows]
+
+    def confirmar_documento(self, sha256: str, *, agente: str = "usuario") -> bool:
+        cur = self.con.execute("UPDATE documentos SET confirmado=1 WHERE sha256=?", (sha256,))
+        self._log(agente, "confirmar_documento", sha256[:12])
+        self.con.commit()
+        return cur.rowcount > 0

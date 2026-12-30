@@ -104,9 +104,38 @@ def analisar_arquivo(caminho: Path, ano_esperado: int = 2026) -> Proposta:
     caminho = caminho.resolve()
     if caminho.suffix.lower() not in EXTENSOES:
         raise ValueError("formato não suportado")
-    if caminho.suffix.lower() != ".pdf":
-        raise NotImplementedError("somente PDF nesta versão; OCR de imagens na próxima etapa")
-    return analisar_texto(ler_texto_pdf(caminho), caminho.name, hash_arquivo(caminho), ano_esperado)
+    ext = caminho.suffix.lower()
+    if caminho.stat().st_size > MAX_BYTES:
+        raise ValueError("arquivo grande demais")
+    if ext == ".pdf":
+        texto, via_ocr = ler_texto_pdf(caminho), False
+        if len(texto.strip()) < 30:  # PDF digitalizado: sem camada de texto
+            texto, via_ocr = _ocr_pdf(caminho), True
+    elif ext in {".jpg", ".jpeg", ".png"}:
+        from .ocr import ocr_imagem
+        texto, via_ocr = ocr_imagem(caminho), True
+    elif ext == ".csv":
+        texto, via_ocr = caminho.read_text(encoding="utf-8", errors="replace")[:200_000], False
+    else:
+        raise NotImplementedError(f"formato {ext} ainda não suportado")
+    p = analisar_texto(texto, caminho.name, hash_arquivo(caminho), ano_esperado)
+    if via_ocr:
+        p.confianca = round(p.confianca * 0.8, 2)
+        p.alertas.append("Texto obtido por OCR: confira cada valor com o documento original.")
+    return p
+
+
+def _ocr_pdf(caminho: Path) -> str:
+    import tempfile
+
+    from .ocr import ocr_imagem
+    partes = []
+    with pymupdf.open(caminho) as doc, tempfile.TemporaryDirectory() as tmp:
+        for i, pg in enumerate(doc):
+            img = Path(tmp) / f"p{i}.png"
+            pg.get_pixmap(dpi=200).save(img)
+            partes.append(ocr_imagem(img))
+    return "\n".join(partes)
 
 
 class IndiceDuplicados:
