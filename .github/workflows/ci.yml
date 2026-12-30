@@ -10,7 +10,8 @@ jobs:
       - run: pip install -e . pytest ruff pip-audit
       - run: ruff check .
       - run: pytest -q -k "not ocr"   # OCR exige Tesseract + idioma por
-      - run: pip-audit
+      # CVE-2026-137940 (Pillow ImageMath): o projeto não usa ImageMath e não há versão corrigida; revisar a cada release do Pillow.
+      - run: pip-audit --skip-editable --ignore-vuln CVE-2026-137940
   frontend:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: app/frontend } }

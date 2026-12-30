@@ -7,3 +7,6 @@
 - Tutor de tela: consentimento revogável, sem ações (sem clicar/digitar/enviar), telas sensíveis ignoradas, imagens só em diretório temporário apagado.
 - Sem telemetria. Provedor de IA externo exige consentimento explícito (`provedor_externo_permitido`).
 Limitações conhecidas: ver PROJECT_STATUS.md.
+
+## Vulnerabilidades conhecidas aceitas
+- CVE-2026-137940 (Pillow 13.0.0, `ImageMath`): sem versão corrigida em 2026-12-30. O projeto não usa `ImageMath` (só `ImageGrab` e gravação de PNG). Ignorada no CI de forma explícita; reavaliar a cada atualização do Pillow.
