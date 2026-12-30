@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type Pergunta, type Status } from './api'
+import { Desbloqueio } from './Telas'
+import { Documentos, Auditoria } from './Telas'
 
 const AVISO = 'Projeto independente e open source. Não possui vínculo institucional com a Receita Federal do Brasil.'
 const MENU = [
@@ -16,11 +18,15 @@ export default function App() {
   const [tela, setTela] = useState<Tela>('inicio')
   const [status, setStatus] = useState<Status | null>(null)
   const [erro, setErro] = useState('')
+  const [aberto, setAberto] = useState<boolean | null>(null)
 
   const atualizar = useCallback(() => {
     api.status().then(setStatus).catch(() => setErro('Não consegui falar com o programa local. Ele está aberto?'))
   }, [])
-  useEffect(atualizar, [atualizar])
+  useEffect(() => {
+    api.perfil().then((p) => setAberto(p.desbloqueado)).catch(() => setErro('Não consegui falar com o programa local. Ele está aberto?'))
+  }, [])
+  useEffect(() => { if (aberto) atualizar() }, [aberto, atualizar])
 
   const pct = status && status.total ? Math.round((status.respondidas / status.total) * 100) : 0
 
@@ -31,6 +37,7 @@ export default function App() {
         <p className="text-sm text-teal-100">{AVISO}</p>
       </header>
       <main className="mx-auto max-w-2xl p-6">
+        {aberto === false && <Desbloqueio onOk={() => { setErro(''); setAberto(true) }} />}
         {erro && <p role="alert" className="mb-4 rounded bg-amber-100 p-3">{erro}</p>}
         {status && (
           <div className="mb-6" aria-label="Progresso">
@@ -40,7 +47,7 @@ export default function App() {
             <div className="h-3 rounded bg-slate-200"><div className="h-3 rounded bg-teal-600" style={{ width: `${pct}%` }} /></div>
           </div>
         )}
-        {tela === 'inicio' && (
+        {aberto && tela === 'inicio' && (
           <nav className="grid gap-3">
             {MENU.map(([id, rotulo]) => (
               <button key={id} onClick={() => setTela(id)}
@@ -51,18 +58,14 @@ export default function App() {
           </nav>
         )}
         {(tela === 'comecar' || tela === 'continuar') && <Entrevista onMudou={atualizar} onSair={() => setTela('inicio')} />}
-        {tela === 'pendencias' && status && (
-          <Painel titulo="Pendências" onSair={() => setTela('inicio')}>
-            Regras fiscais de {status.exercicio} ainda <b>pendentes de confirmação oficial</b>: {status.regras_pendentes}.
-            Os valores só serão usados depois que a Receita publicar as regras.
-          </Painel>
-        )}
         {tela === 'config' && (
           <Painel titulo="Configurações e privacidade" onSair={() => setTela('inicio')}>
             Seus dados ficam só neste computador, cifrados. Nada é enviado para a internet sem a sua permissão.
           </Painel>
         )}
-        {(tela === 'documentos' || tela === 'orientacoes') && (
+        {aberto && tela === 'documentos' && <Documentos onMudou={atualizar} onSair={() => setTela('inicio')} />}
+        {aberto && tela === 'pendencias' && <Auditoria onSair={() => setTela('inicio')} />}
+        {tela === 'orientacoes' && (
           <Painel titulo="Em breve" onSair={() => setTela('inicio')}>Esta função ainda está em construção.</Painel>
         )}
       </main>

@@ -23,3 +23,10 @@
 - Node: react 19, vite, tailwind 4, vitest, testing-library. Sistema: Rust, Tesseract 5.4, Ollama, VS Build Tools.
 ## Próximas atividades
 - Tauri; endpoints de documentos; OCR; agentes; auditoria.
+
+## Atualização — telas e integração desktop (2026-12-30)
+- Perfil bloqueado até senha (mín. 8 caracteres, scrypt; senha nunca gravada); freio de 1 s em senha errada.
+- Frontend: telas de desbloqueio, documentos (autorizar pasta, ler, confirmar) e pendências (verde/amarelo/vermelho).
+- Tauri: inicia a API local com token aleatório e a encerra ao sair (`cargo check` OK; janela ainda não aberta nem instalador gerado).
+- Testes: 35 pytest, 2 Vitest, 1 Playwright e2e (fluxo real backend + frontend) passando.
+- Pendente: sidecar empacotado (PyInstaller) para instalador, DOCX/XLSX, LLM/RAG/agentes, tutor de tela, orientações com links oficiais, auditoria de segurança.

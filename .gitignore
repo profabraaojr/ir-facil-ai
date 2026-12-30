@@ -11,3 +11,5 @@ dist/
 *.p12
 /dados_usuario/
 /amostras_reais/
+test-results/
+playwright-report/

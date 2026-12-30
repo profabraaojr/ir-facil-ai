@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import secrets
+import time
 from dataclasses import asdict
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from pydantic import BaseModel
 from agents.auditor.audit import AVISO_FINAL, auditar
 from agents.interviewer.flow import progresso, proxima, validar
 from core.database.store import Armazenamento, SenhaIncorreta
-from core.document_processing.extract import analisar_arquivo, pasta_autorizada
+from core.document_processing.extract import EXTENSOES, analisar_arquivo, pasta_autorizada
 from core.fiscal_rules.ex2027 import registro_2027
 
 EXERCICIO = 2027
@@ -38,12 +39,29 @@ class Confirmacao(BaseModel):
     sha256: str
 
 
-def criar_app(db_path: Path, senha: str, token: str | None = None) -> FastAPI:
+class Senha(BaseModel):
+    senha: str
+
+
+class _Cofre:
+    """Mantém o banco só em memória depois do desbloqueio; o disco nunca guarda a senha."""
+
+    banco: Armazenamento | None = None
+
+    def __call__(self) -> Armazenamento:
+        if self.banco is None:
+            raise HTTPException(423, "perfil bloqueado")
+        return self.banco
+
+
+def criar_app(db_path: Path, senha: str | None = None, token: str | None = None) -> FastAPI:
     token = token or os.environ.get("IRFACIL_TOKEN") or secrets.token_urlsafe(24)
-    try:
-        banco = Armazenamento(db_path, senha)
-    except SenhaIncorreta as e:
-        raise SystemExit("Senha do perfil incorreta") from e
+    cofre = _Cofre()
+    if senha is not None:
+        try:
+            cofre.banco = Armazenamento(db_path, senha)
+        except SenhaIncorreta as e:
+            raise SystemExit("Senha do perfil incorreta") from e
     app = FastAPI(title="IR Fácil AI", docs_url=None, redoc_url=None)
     app.add_middleware(
         CORSMiddleware,
@@ -56,8 +74,24 @@ def criar_app(db_path: Path, senha: str, token: str | None = None) -> FastAPI:
         if not secrets.compare_digest(x_token, token):
             raise HTTPException(401, "não autorizado")
 
+    @app.get("/perfil", dependencies=[Depends(auth)])
+    def perfil():
+        return {"existe": db_path.exists(), "desbloqueado": cofre.banco is not None}
+
+    @app.post("/perfil/desbloquear", dependencies=[Depends(auth)])
+    def desbloquear(s: Senha):
+        if len(s.senha) < 8:
+            raise HTTPException(422, "use pelo menos 8 caracteres")
+        try:
+            cofre.banco = Armazenamento(db_path, s.senha)
+        except SenhaIncorreta as e:
+            time.sleep(1.0)  # freia tentativa em série
+            raise HTTPException(403, "senha incorreta") from e
+        return {"ok": True}
+
     @app.get("/status", dependencies=[Depends(auth)])
     def status():
+        banco = cofre()
         r = banco.ler_tudo(EXERCICIO)
         feitas, total = progresso(r)
         return {"aviso": AVISO, "exercicio": EXERCICIO, "respondidas": feitas, "total": total,
@@ -65,6 +99,7 @@ def criar_app(db_path: Path, senha: str, token: str | None = None) -> FastAPI:
 
     @app.get("/entrevista/proxima", dependencies=[Depends(auth)])
     def prox():
+        banco = cofre()
         p = proxima(banco.ler_tudo(EXERCICIO))
         if p is None:
             return {"fim": True}
@@ -73,6 +108,7 @@ def criar_app(db_path: Path, senha: str, token: str | None = None) -> FastAPI:
 
     @app.post("/entrevista/responder", dependencies=[Depends(auth)])
     def responder(r: Resposta):
+        banco = cofre()
         try:
             valor = validar(r.pergunta_id, r.valor)
         except (ValueError, KeyError) as e:
@@ -82,14 +118,17 @@ def criar_app(db_path: Path, senha: str, token: str | None = None) -> FastAPI:
 
     @app.delete("/declaracao", dependencies=[Depends(auth)])
     def excluir():
+        banco = cofre()
         banco.excluir_declaracao(EXERCICIO)
         return {"ok": True}
 
     def pastas() -> list[Path]:
+        banco = cofre()
         return [Path(x) for x in banco.ler_tudo(0).get("pastas_autorizadas", [])]
 
     @app.post("/pastas", dependencies=[Depends(auth)])
     def autorizar_pasta(p: Pasta):
+        banco = cofre()
         d = Path(p.caminho)
         if not d.is_dir():
             raise HTTPException(422, "pasta inexistente")
@@ -97,8 +136,27 @@ def criar_app(db_path: Path, senha: str, token: str | None = None) -> FastAPI:
         banco.gravar(0, "pastas_autorizadas", lista, agente="usuario", origem="usuario")
         return {"pastas": lista}
 
+    @app.get("/pastas", dependencies=[Depends(auth)])
+    def listar_pastas():
+        cofre()  # exige desbloqueio
+        return {"pastas": [str(x) for x in pastas()]}
+
+    @app.get("/pastas/arquivos", dependencies=[Depends(auth)])
+    def arquivos():
+        achados: list[str] = []
+        for pasta in pastas():
+            if not pasta.is_dir():
+                continue
+            for f in pasta.rglob("*"):
+                if f.is_file() and f.suffix.lower() in EXTENSOES and not f.is_symlink():
+                    achados.append(str(f))
+                if len(achados) >= 500:
+                    break
+        return {"arquivos": sorted(achados)}
+
     @app.post("/documentos/analisar", dependencies=[Depends(auth)])
     def analisar(a: Arquivo):
+        banco = cofre()
         c = Path(a.caminho)
         if not pasta_autorizada(c, pastas()):
             raise HTTPException(403, "pasta não autorizada pelo usuário")
@@ -112,16 +170,19 @@ def criar_app(db_path: Path, senha: str, token: str | None = None) -> FastAPI:
 
     @app.get("/documentos", dependencies=[Depends(auth)])
     def listar():
+        banco = cofre()
         return banco.listar_documentos()
 
     @app.post("/documentos/confirmar", dependencies=[Depends(auth)])
     def confirmar(c: Confirmacao):
+        banco = cofre()
         if not banco.confirmar_documento(c.sha256):
             raise HTTPException(404, "documento não encontrado")
         return {"ok": True}
 
     @app.get("/auditoria", dependencies=[Depends(auth)])
     def auditoria():
+        banco = cofre()
         itens = auditar(banco.ler_tudo(EXERCICIO), banco.listar_documentos(), EXERCICIO - 1)
         return {"aviso": AVISO_FINAL, "apontamentos": [asdict(i) for i in itens]}
 

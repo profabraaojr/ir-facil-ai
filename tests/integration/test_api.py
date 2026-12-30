@@ -45,3 +45,18 @@ def test_exclusao(c):
     c.post("/entrevista/responder", headers=H, json={"pergunta_id": "autonomo", "valor": True})
     c.delete("/declaracao", headers=H)
     assert c.get("/status", headers=H).json()["respondidas"] == 0
+
+
+def test_perfil_bloqueado_ate_desbloquear(tmp_path):
+    c = TestClient(criar_app(tmp_path / "p.db", token="t"))
+    assert c.get("/status", headers=H).status_code == 423
+    assert c.post("/perfil/desbloquear", headers=H, json={"senha": "curta"}).status_code == 422
+    assert c.post("/perfil/desbloquear", headers=H, json={"senha": "senha-longa-1"}).status_code == 200
+    assert c.get("/status", headers=H).status_code == 200
+
+
+def test_senha_errada_no_desbloqueio(tmp_path):
+    p = tmp_path / "p.db"
+    TestClient(criar_app(p, token="t")).post("/perfil/desbloquear", headers=H, json={"senha": "senha-longa-1"})
+    c2 = TestClient(criar_app(p, token="t"))
+    assert c2.post("/perfil/desbloquear", headers=H, json={"senha": "senha-errada-2"}).status_code == 403
