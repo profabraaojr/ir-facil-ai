@@ -6,6 +6,7 @@ import secrets
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from agents.interviewer.flow import progresso, proxima, validar
@@ -29,6 +30,12 @@ def criar_app(db_path: Path, senha: str, token: str | None = None) -> FastAPI:
     except SenhaIncorreta as e:
         raise SystemExit("Senha do perfil incorreta") from e
     app = FastAPI(title="IR Fácil AI", docs_url=None, redoc_url=None)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://tauri.localhost",
+                       "tauri://localhost"],
+        allow_methods=["GET", "POST", "DELETE"], allow_headers=["X-Token", "Content-Type"],
+    )
 
     def auth(x_token: str = Header(default="")) -> None:
         if not secrets.compare_digest(x_token, token):

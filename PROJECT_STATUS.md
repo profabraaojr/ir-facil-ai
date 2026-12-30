@@ -3,14 +3,22 @@
 ## Etapas concluídas
 - Etapa 1 — diagnóstico e planejamento (docs/architecture).
 ## Em andamento
-- Etapa 2 — estrutura inicial (repositório, Python OK; frontend/Tauri pendentes).
-## Implementado e testado
-- Motor de regras versionadas por exercício + regras 2027 todas PENDENTES (6 testes, ruff limpo).
+- Etapa 2 — falta Tauri (aguardando Build Tools/Windows SDK).
+- Etapa 4 — PDF digital feito; OCR de imagens, DOCX/XLSX/CSV pendentes.
+## Implementado e testado (22 testes pytest + 1 Vitest, ruff limpo, build Vite OK)
+- Regras versionadas por exercício; 2027 todas PENDENTES (IN da Receita não publicada).
+- SQLite com campos cifrados (AES-GCM/scrypt), trilha de auditoria sem valores, exclusão da declaração.
+- Entrevista condicional (15 perguntas, dados em agents/interviewer/flow.py) + API FastAPI com token.
+- Frontend: tela inicial com 6 caminhos, progresso, aviso de independência, entrevista.
+- Leitura de PDF: classificação, CPF mascarado, ano, valores, CNPJ, confiança, deduplicação por hash,
+  detecção de prompt injection, pastas autorizadas. Resultado é sempre proposta não confirmada.
 ## Pendente
-- Backend FastAPI, SQLite, frontend, Tauri, entrevista, documentos/OCR, agentes, RAG, tutor de tela, auditoria, instaladores, CI.
+- Tauri, endpoints de documentos + confirmação, OCR (Tesseract instalado), LLM/RAG/agentes, tutor de tela,
+  auditoria verde/amarelo/vermelho, CI, instaladores, demo sintética.
 ## Erros/limitações
-- Rust/MSVC, Tesseract e Ollama ausentes. IN do IRPF 2027 não publicada.
-## Dependências instaladas (venv)
-- pydantic 2.14.4, pytest 9.2.0, ruff 0.17.8.
+- IN do IRPF 2027 não publicada. 8 GB de RAM limitam modelos locais. Nenhum modelo Ollama baixado ainda.
+## Dependências
+- Python: pydantic, fastapi, uvicorn, httpx, cryptography, pymupdf, pytest, ruff.
+- Node: react 19, vite, tailwind 4, vitest, testing-library. Sistema: Rust, Tesseract 5.4, Ollama, VS Build Tools.
 ## Próximas atividades
-- Instalar toolchain (pedir autorização), backend + SQLite, frontend inicial.
+- Tauri; endpoints de documentos; OCR; agentes; auditoria.
