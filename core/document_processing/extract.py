@@ -159,3 +159,16 @@ class IndiceDuplicados:
 def pasta_autorizada(caminho: Path, pastas: list[Path]) -> bool:
     c = caminho.resolve()
     return any(c.is_relative_to(p.resolve()) for p in pastas)
+
+
+_PROIBIDAS = ("windows", "program files", "program files (x86)", "programdata", "$recycle.bin")
+
+
+def pasta_permitida_para_autorizar(d: Path) -> bool:
+    """Impede autorizar a raiz do disco ou pastas do sistema (nada de varredura indiscriminada)."""
+    d = d.resolve()
+    if d == Path(d.anchor) or d.parent == Path(d.anchor) and d.name.lower() in _PROIBIDAS:
+        return False
+    if d == Path.home().resolve():  # pasta pessoal inteira é ampla demais
+        return False
+    return not any(parte.lower() in _PROIBIDAS for parte in d.parts[1:2])

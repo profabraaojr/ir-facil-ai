@@ -7,12 +7,13 @@ from __future__ import annotations
 import json
 import math
 import re
+import sys
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))  # _MEIPASS: executável empacotado
 LINKS = RAIZ / "knowledge" / "official_sources" / "links.json"
 
 

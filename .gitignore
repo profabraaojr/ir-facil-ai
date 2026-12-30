@@ -13,3 +13,6 @@ dist/
 /amostras_reais/
 test-results/
 playwright-report/
+build/
+*.spec
+app/desktop/src-tauri/binaries/

@@ -17,7 +17,12 @@ from agents.interviewer.flow import progresso, proxima, validar
 from agents.llm import OllamaLocal
 from agents.screen_tutor.tutor import ConsentimentoNegado, Tutor, capturar_e_orientar
 from core.database.store import Armazenamento, SenhaIncorreta
-from core.document_processing.extract import EXTENSOES, analisar_arquivo, pasta_autorizada
+from core.document_processing.extract import (
+    EXTENSOES,
+    analisar_arquivo,
+    pasta_autorizada,
+    pasta_permitida_para_autorizar,
+)
 from core.fiscal_rules.ex2027 import registro_2027
 from core.knowledge import guias
 
@@ -148,6 +153,8 @@ def criar_app(db_path: Path, senha: str | None = None, token: str | None = None,
         d = Path(p.caminho)
         if not d.is_dir():
             raise HTTPException(422, "pasta inexistente")
+        if not pasta_permitida_para_autorizar(d):
+            raise HTTPException(422, "escolha uma pasta específica com seus documentos, não o disco todo ou pastas do sistema")
         lista = sorted({str(x) for x in pastas()} | {str(d.resolve())})
         banco.gravar(0, "pastas_autorizadas", lista, agente="usuario", origem="usuario")
         return {"pastas": lista}
