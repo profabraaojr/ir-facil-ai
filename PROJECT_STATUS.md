@@ -30,3 +30,10 @@
 - Tauri: inicia a API local com token aleatório e a encerra ao sair (`cargo check` OK; janela ainda não aberta nem instalador gerado).
 - Testes: 35 pytest, 2 Vitest, 1 Playwright e2e (fluxo real backend + frontend) passando.
 - Pendente: sidecar empacotado (PyInstaller) para instalador, DOCX/XLSX, LLM/RAG/agentes, tutor de tela, orientações com links oficiais, auditoria de segurança.
+
+## Estado final desta rodada (2026-12-30)
+- Concluído e testado: IA local (Ollama qwen2.5:3b, testada de verdade), RAG TF-IDF, 10 links oficiais verificados (knowledge/official_sources/links.json), guias, 6 agentes com matriz de permissões, tutor de tela (consentimento, UI Automation + OCR, sem ações), DOCX/XLSX seguros, guarda de pastas, telas (orientações, tutor, privacidade), sidecar PyInstaller, instalador NSIS (101 MB) gerado.
+- Testes: 69 pytest (1 pulado: symlink exige privilégio), 2 Vitest, 1 Playwright e2e. pip-audit e npm audit sem vulnerabilidades (exceto o pip, atualizado).
+- NÃO verificado: instalação do .exe e janela Tauri aberta; tutor de tela contra o programa oficial real da Receita (nomes de fichas vêm de conhecimento geral, conferir com o programa); CI no GitHub ainda não observado; escrita de OCR depende de por.traineddata local.
+- Regras fiscais 2027: todas PENDENTES até a Receita publicar a instrução normativa. Não ativar sem fonte oficial.
+- Pendências: Release com instalador, ícone/identidade visual próprios, tutor com destaque visual na tela (overlay), validar regras 2027, revisão jurídica da política de privacidade, definir canal de segurança em SECURITY.md.
