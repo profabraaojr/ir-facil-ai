@@ -37,3 +37,11 @@
 - NÃO verificado: instalação do .exe e janela Tauri aberta; tutor de tela contra o programa oficial real da Receita (nomes de fichas vêm de conhecimento geral, conferir com o programa); CI no GitHub ainda não observado; escrita de OCR depende de por.traineddata local.
 - Regras fiscais 2027: todas PENDENTES até a Receita publicar a instrução normativa. Não ativar sem fonte oficial.
 - Pendências: Release com instalador, ícone/identidade visual próprios, tutor com destaque visual na tela (overlay), validar regras 2027, revisão jurídica da política de privacidade, definir canal de segurança em SECURITY.md.
+
+## Atualização 2026-12-30 (correções do instalador)
+
+- Corrigido: a interface agora tenta falar com a API local por até 90 s ("Iniciando o programa local…").
+- Corrigido: ao fechar a janela, nenhum processo `irfacil-backend` permanece (taskkill na saída + vigia do processo pai).
+- Verificado no app instalado: fechamento normal deixa 0 processos; encerramento forçado do app também deixa 0 (vigia).
+- Release `v0.1.0` (pré-lançamento) atualizada com o instalador corrigido e novo `SHA256.txt`.
+- Ainda não verificado: instalação em máquina limpa; tutor contra o programa real da Receita.
