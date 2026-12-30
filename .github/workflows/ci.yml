@@ -7,7 +7,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install pydantic fastapi uvicorn httpx cryptography pymupdf pillow pytest ruff pip-audit
+      - run: pip install -e . pytest ruff pip-audit
       - run: ruff check .
       - run: pytest -q -k "not ocr"   # OCR exige Tesseract + idioma por
       - run: pip-audit

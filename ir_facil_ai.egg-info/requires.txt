@@ -1,0 +1,12 @@
+pydantic>=2.7
+fastapi
+uvicorn
+httpx
+cryptography
+pymupdf
+pillow
+defusedxml
+openpyxl
+
+[:sys_platform == "win32"]
+uiautomation

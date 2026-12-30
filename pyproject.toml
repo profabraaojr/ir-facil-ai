@@ -4,7 +4,16 @@ version = "0.0.1"
 description = "Assistente open source e local para a declaração do IRPF (projeto independente)"
 requires-python = ">=3.12"
 license = { text = "AGPL-3.0-or-later" }
-dependencies = ["pydantic>=2.7"]
+dependencies = [
+  "pydantic>=2.7", "fastapi", "uvicorn", "httpx", "cryptography", "pymupdf", "pillow",
+  "defusedxml", "openpyxl", "uiautomation; sys_platform == 'win32'",
+]
+
+[tool.setuptools]
+py-modules = []
+
+[tool.setuptools.packages.find]
+include = ["core*", "agents*", "app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
