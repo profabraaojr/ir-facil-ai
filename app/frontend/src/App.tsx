@@ -22,10 +22,20 @@ export default function App() {
   const [aberto, setAberto] = useState<boolean | null>(null)
 
   const atualizar = useCallback(() => {
-    api.status().then(setStatus).catch(() => setErro('Não consegui falar com o programa local. Ele está aberto?'))
+    api.status().then(setStatus).catch(() => setErro('Não consegui atualizar o andamento. Tente novamente.'))
   }, [])
   useEffect(() => {
-    api.perfil().then((p) => setAberto(p.desbloqueado)).catch(() => setErro('Não consegui falar com o programa local. Ele está aberto?'))
+    // A API local pode levar alguns segundos para subir (executável empacotado): tenta por até ~90 s.
+    let vivo = true
+    const tentar = (n: number) => {
+      api.perfil().then((p) => { if (vivo) { setErro(''); setAberto(p.desbloqueado) } }).catch(() => {
+        if (!vivo) return
+        if (n >= 90) setErro('Não consegui falar com o programa local. Feche e abra o IR Fácil AI de novo.')
+        else { setErro('Iniciando o programa local…'); setTimeout(() => tentar(n + 1), 1000) }
+      })
+    }
+    tentar(0)
+    return () => { vivo = false }
   }, [])
   useEffect(() => { if (aberto) atualizar() }, [aberto, atualizar])
 

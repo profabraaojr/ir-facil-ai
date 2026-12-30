@@ -27,3 +27,11 @@ test('perfil bloqueado mostra tela de senha', async () => {
   render(<App />)
   expect(await screen.findByLabelText('Senha')).toBeInTheDocument()
 })
+
+test('tenta de novo enquanto a API local sobe', async () => {
+  const { api } = await import('./api')
+  vi.spyOn(api, 'perfil').mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce({ existe: true, desbloqueado: true })
+  render(<App />)
+  expect(await screen.findByText('Iniciando o programa local…')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Começar minha declaração' }, { timeout: 4000 })).toBeInTheDocument()
+})

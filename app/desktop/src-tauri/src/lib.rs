@@ -2,6 +2,20 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use tauri::{Manager, RunEvent, State};
 
+trait SemJanela {
+    fn creation_flags_sem_janela(&mut self) -> &mut Self;
+}
+impl SemJanela for Command {
+    fn creation_flags_sem_janela(&mut self) -> &mut Self {
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            self.creation_flags(0x0800_0000);
+        }
+        self
+    }
+}
+
 struct Backend {
     token: String,
     child: Mutex<Option<Child>>,
@@ -28,6 +42,7 @@ fn iniciar_backend(token: &str) -> Option<Child> {
         c
     };
     cmd.env("IRFACIL_TOKEN", token)
+        .env("IRFACIL_PARENT_PID", std::process::id().to_string())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     #[cfg(windows)]
@@ -50,6 +65,11 @@ pub fn run() {
         .run(|app, evento| {
             if let RunEvent::Exit = evento {
                 if let Some(mut c) = app.state::<Backend>().child.lock().unwrap().take() {
+                    // O executável empacotado tem processo pai e filho: encerra a árvore inteira.
+                    let _ = Command::new("taskkill")
+                        .args(["/PID", &c.id().to_string(), "/T", "/F"])
+                        .creation_flags_sem_janela()
+                        .status();
                     let _ = c.kill();
                 }
             }
