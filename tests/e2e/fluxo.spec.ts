@@ -5,6 +5,10 @@ test('perfil, entrevista condicional e conferência', async ({ page }) => {
   await expect(page.getByText('Não possui vínculo institucional')).toBeVisible()
   await page.getByLabel('Senha').fill('senha-sintetica-123')
   await page.getByRole('button', { name: 'Entrar' }).click()
+  // perfil novo: aceite dos Termos e da Política antes de qualquer coisa
+  await expect(page.getByRole('heading', { name: 'Antes de começar' })).toBeVisible()
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Aceitar e continuar' }).click()
   // perfil novo: oferece recuperação por e-mail; sem SMTP a chave só aparece na tela
   await expect(page.getByRole('heading', { name: 'Recuperação de senha por e-mail' })).toBeVisible()
   await page.getByLabel('Seu e-mail').fill('maria@exemplo.test')

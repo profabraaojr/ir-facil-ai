@@ -47,12 +47,14 @@ def test_nao_autoriza_raiz_nem_sistema(tmp_path):
 def test_endpoint_recusa_raiz(app):
     c = TestClient(app)
     c.post("/perfil/desbloquear", headers=H, json={"senha": "senha-longa-1"})
+    c.post("/consentimento", headers=H, json={"tipo": "dados_sensiveis"})
     assert c.post("/pastas", headers=H, json={"caminho": "C:\\"}).status_code == 422
 
 
 def test_symlink_para_fora_nao_passa(app, tmp_path):
     c = TestClient(app)
     c.post("/perfil/desbloquear", headers=H, json={"senha": "senha-longa-1"})
+    c.post("/consentimento", headers=H, json={"tipo": "dados_sensiveis"})
     ok, fora = tmp_path / "ok", tmp_path / "fora"
     ok.mkdir(); fora.mkdir()
     (fora / "s.pdf").write_bytes(b"%PDF")
@@ -67,6 +69,7 @@ def test_symlink_para_fora_nao_passa(app, tmp_path):
 def test_erros_nao_vazam_caminho_nem_stack(app, tmp_path):
     c = TestClient(app)
     c.post("/perfil/desbloquear", headers=H, json={"senha": "senha-longa-1"})
+    c.post("/consentimento", headers=H, json={"tipo": "dados_sensiveis"})
     (tmp_path / "ruim.pdf").write_bytes(b"isto nao e pdf")
     c.post("/pastas", headers=H, json={"caminho": str(tmp_path)})
     r = c.post("/documentos/analisar", headers=H, json={"caminho": str(tmp_path / "ruim.pdf")})

@@ -5,6 +5,8 @@ import App from './App'
 vi.mock('./api', () => ({
   api: {
     perfil: () => Promise.resolve({ existe: true, desbloqueado: true }),
+    consentimento: () => Promise.resolve({ termos: true, dados_sensiveis: true, versao: 'x' }),
+    juridico: () => Promise.resolve({ versao: 'x', privacidade: '# Política de Privacidade\n\n- item um\n\n| A | B |\n|---|---|\n| 1 | **2** |', termos: '# Termos de Uso\n\nTexto.' }),
     status: () => Promise.resolve({ aviso: '', exercicio: 2027, respondidas: 1, total: 4, regras_pendentes: 7 }),
     proxima: () => Promise.resolve({ fim: true }),
     responder: () => Promise.resolve({}),
@@ -133,4 +135,52 @@ test('chatbot: "Não entendi esta pergunta" abre o chat já perguntando', async 
   fireEvent.click(await screen.findByRole('button', { name: 'Não entendi esta pergunta' }))
   expect(await screen.findByText('Dependente é quem você sustenta.')).toBeInTheDocument()
   expect(chat.mock.calls[0][0][0].texto).toContain('Você tem dependentes?')
+})
+
+test('aceite dos termos bloqueia o app até marcar e aceitar', async () => {
+  const { api } = await import('./api')
+  vi.spyOn(api, 'consentimento').mockResolvedValueOnce({ termos: false, dados_sensiveis: false, versao: 'x' })
+    .mockResolvedValue({ termos: true, dados_sensiveis: false, versao: 'x' })
+  const consentir = vi.fn().mockResolvedValue({ termos: true, dados_sensiveis: false, versao: 'x' })
+  ;(api as unknown as Record<string, unknown>).consentir = consentir
+  render(<App />)
+  expect(await screen.findByText('Antes de começar')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Começar minha declaração' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Dúvidas? Pergunte ao assistente' })).not.toBeInTheDocument()
+  const botao = screen.getByRole('button', { name: 'Aceitar e continuar' })
+  expect(botao).toBeDisabled()
+  fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(botao)
+  expect(await screen.findByRole('button', { name: 'Começar minha declaração' })).toBeInTheDocument()
+  expect(consentir).toHaveBeenCalledWith('termos')
+})
+
+test('documentos pedem consentimento específico para dados sensíveis antes de ler', async () => {
+  const { api } = await import('./api')
+  vi.spyOn(api, 'consentimento').mockResolvedValue({ termos: true, dados_sensiveis: false, versao: 'x' })
+  const consentir = vi.fn().mockResolvedValue({ termos: true, dados_sensiveis: true, versao: 'x' })
+  Object.assign(api, { consentir, pastas: () => Promise.resolve({ pastas: [] }), arquivos: () => Promise.resolve({ arquivos: [] }), documentos: () => Promise.resolve([]) })
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Organizar meus documentos' }))
+  expect(await screen.findByText(/dados sensíveis/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(screen.getByRole('button', { name: 'Dar consentimento' }))
+  await vi.waitFor(() => expect(consentir).toHaveBeenCalledWith('dados_sensiveis'))
+  await vi.waitFor(() => expect(screen.queryByText('Seu consentimento para ler documentos')).not.toBeInTheDocument())
+})
+
+test('configurações: ler os textos legais e exportar os dados', async () => {
+  const { api } = await import('./api')
+  vi.spyOn(api, 'consentimento').mockResolvedValue({ termos: true, dados_sensiveis: true, versao: 'x' })
+  const exportar = vi.fn().mockResolvedValue({ respostas: {} })
+  ;(api as unknown as Record<string, unknown>).exportar = exportar
+  URL.createObjectURL = vi.fn(() => 'blob:x'); URL.revokeObjectURL = vi.fn()
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Configurações e privacidade' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Exportar meus dados (JSON)' }))
+  expect(await screen.findByText(/irfacil-meus-dados\.json/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Termos e Política de Privacidade' }))
+  expect(await screen.findByRole('heading', { name: 'Termos de Uso' })).toBeInTheDocument()
+  fireEvent.click(screen.getByText('Política de Privacidade', { selector: 'summary' }))
+  expect(await screen.findByRole('cell', { name: '2' })).toBeInTheDocument() // tabela renderizada
 })

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { ConsentimentoSensivel } from './Juridico'
 import { Icone } from './Icones'
 import { api, type Apontamento, type Documento, ErroApi, type Guia, type Orientacao } from './api'
 
@@ -168,6 +169,8 @@ export function ConfigurarRecuperacao({ onFim, onPular }: { onFim: () => void; o
 }
 
 export function Documentos({ onMudou, onSair }: { onMudou: () => void; onSair: () => void }) {
+  const [consentido, setConsentido] = useState<boolean | null>(null)
+  useEffect(() => { void api.consentimento().then((c) => setConsentido(c.dados_sensiveis)).catch(() => setConsentido(false)) }, [])
   const [pastas, setPastas] = useState<string[]>([])
   const [arquivos, setArquivos] = useState<string[]>([])
   const [docs, setDocs] = useState<Documento[]>([])
@@ -189,6 +192,7 @@ export function Documentos({ onMudou, onSair }: { onMudou: () => void; onSair: (
   return (
     <section className="card">
       <h2 className="h2 mb-3">Organizar meus documentos</h2>
+      {consentido === false && <ConsentimentoSensivel onOk={() => setConsentido(true)} />}
       <p className="mb-3">Só leio as pastas que você autorizar. Nenhum arquivo sai do seu computador.</p>
       <div className="mb-3 flex gap-2">
         <input aria-label="Caminho da pasta" placeholder="Ex.: C:\Users\você\Documentos\IR" value={nova}
@@ -349,7 +353,18 @@ export function Tutor({ onSair }: { onSair: () => void }) {
   )
 }
 
-export function Privacidade({ onSair, onRecuperacao, onRedefinir }: { onSair: () => void; onRecuperacao?: () => void; onRedefinir?: () => void }) {
+export function Privacidade({ onSair, onRecuperacao, onRedefinir, onJuridico }: { onSair: () => void; onRecuperacao?: () => void; onRedefinir?: () => void; onJuridico?: () => void }) {
+  const [exp, setExp] = useState('')
+  const exportar = async () => {
+    try {
+      const dados = await api.exportar()
+      const url = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' }))
+      const a = document.createElement('a')
+      a.href = url; a.download = 'irfacil-meus-dados.json'; a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 5000)
+      setExp('Arquivo gerado: irfacil-meus-dados.json (veja a pasta Downloads). Ele contém seus dados sem cifra: guarde com cuidado.')
+    } catch { setExp('Não consegui exportar agora.') }
+  }
   const [feito, setFeito] = useState(false)
   const [conf, setConf] = useState(false)
   return (
@@ -367,6 +382,11 @@ export function Privacidade({ onSair, onRecuperacao, onRedefinir }: { onSair: ()
         : <div><p className="mb-2 font-semibold">Isso apaga respostas e documentos lidos e não pode ser desfeito.</p>
             <button onClick={async () => { await api.excluir(); setFeito(true) }} className="btn btn-danger mr-2">Sim, apagar</button>
             <button onClick={() => setConf(false)} className="btn btn-quiet">Cancelar</button></div>}
+      <div className="mb-3 flex flex-wrap gap-2">
+        {onJuridico && <button onClick={onJuridico} className="btn btn-quiet">Termos e Política de Privacidade</button>}
+        <button onClick={exportar} className="btn btn-quiet">Exportar meus dados (JSON)</button>
+      </div>
+      {exp && <p role="status" className="alert alert-ok mb-3">{exp}</p>}
       {onRedefinir && <div className="mt-3"><button onClick={onRedefinir} className="btn btn-outline-danger">Redefinir tudo (apaga perfil, senha e chave)</button></div>}
       <div><button onClick={onSair} className="btn btn-quiet mt-4">Voltar</button></div>
     </section>

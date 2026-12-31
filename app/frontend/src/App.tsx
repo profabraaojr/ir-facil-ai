@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type InfoPerfil, type MensagemChat, type Pergunta, type Status } from './api'
+import { api, type Consentimentos, type InfoPerfil, type MensagemChat, type Pergunta, type Status } from './api'
 import { Chat } from './Chat'
+import { AceiteTermos, TextosLegais } from './Juridico'
 import { Icone, Marca } from './Icones'
 import { ConfigurarRecuperacao, Desbloqueio, Recuperar, RedefinirTudo } from './Telas'
 import { Documentos, Auditoria, Orientacoes, Privacidade, Tutor } from './Telas'
@@ -16,7 +17,7 @@ const MENU = [
   ['config', 'Configurações e privacidade', 'Senha, recuperação e apagar dados.', 'config', false],
   ['tutor', 'Tutor de tela (programa da Receita)', 'Eu olho a tela e explico o próximo passo. Não clico em nada.', 'tutor', false],
 ] as const
-type Tela = (typeof MENU)[number][0] | 'inicio' | 'recuperacao' | 'redefinir'
+type Tela = (typeof MENU)[number][0] | 'inicio' | 'recuperacao' | 'redefinir' | 'juridico'
 
 export default function App() {
   const [tela, setTela] = useState<Tela>('inicio')
@@ -27,6 +28,7 @@ export default function App() {
   const [esqueci, setEsqueci] = useState(false)
   const [novo, setNovo] = useState(false)
   const [redefinindo, setRedefinindo] = useState(false)
+  const [consent, setConsent] = useState<Consentimentos | null>(null)
   const [chatAberto, setChatAberto] = useState(false)
   const [conversa, setConversa] = useState<MensagemChat[]>([])
   const [pedido, setPedido] = useState<{ id: number; texto: string } | null>(null)
@@ -50,6 +52,11 @@ export default function App() {
     return () => { vivo = false }
   }, [])
   useEffect(() => { if (aberto) atualizar() }, [aberto, atualizar])
+  useEffect(() => {
+    if (aberto) api.consentimento().then(setConsent).catch(() => setErro('Não consegui verificar o aceite dos termos. Feche e abra o app de novo.'))
+  }, [aberto])
+  // só libera o app depois do aceite dos Termos e da Política (na versão atual dos textos)
+  const liberado = !!aberto && !!consent?.termos
 
   const pct = status && status.total ? Math.round((status.respondidas / status.total) * 100) : 0
 
@@ -92,17 +99,18 @@ export default function App() {
             onOk={() => { setErro(''); setEsqueci(false); setInfo({ ...info!, recuperacao: true }); setAberto(true) }} />
         )}
         {erro && <p role="alert" className="alert alert-warn">{erro}</p>}
-        {aberto && tela === 'inicio' && info?.recuperacao === false && (
+        {aberto && consent && !consent.termos && <AceiteTermos onOk={() => api.consentimento().then(setConsent)} />}
+        {liberado && tela === 'inicio' && info?.recuperacao === false && (
           <button onClick={() => setTela('recuperacao')} className="banner">
             <Icone nome="aviso" />
             <span>Se esquecer a senha, seus dados não podem ser recuperados. Ativar recuperação por e-mail</span>
           </button>
         )}
-        {aberto && tela === 'recuperacao' && (
+        {liberado && tela === 'recuperacao' && (
           <ConfigurarRecuperacao onPular={() => setTela('inicio')}
             onFim={() => { setInfo({ ...info!, recuperacao: true }); setNovo(false); setTela('inicio') }} />
         )}
-        {aberto && tela === 'inicio' && status && (
+        {liberado && tela === 'inicio' && status && (
           <section className="card hero" aria-label="Seu andamento">
             <div className="anel" aria-hidden="true">
               <svg width="92" height="92" viewBox="0 0 92 92">
@@ -119,8 +127,8 @@ export default function App() {
             </div>
           </section>
         )}
-        {aberto && tela !== 'inicio' && tela !== 'recuperacao' && tela !== 'redefinir' && progresso}
-        {aberto && tela === 'inicio' && (
+        {liberado && tela !== 'inicio' && tela !== 'recuperacao' && tela !== 'redefinir' && progresso}
+        {liberado && tela === 'inicio' && (
           <nav className="tiles" aria-label="O que você quer fazer?">
             {MENU.map(([id, rotulo, desc, icone, destaque]) => (
               <button key={id} onClick={() => (id === 'duvidas' ? abrirChat() : setTela(id))} aria-label={rotulo} aria-describedby={`d-${id}`}
@@ -131,19 +139,20 @@ export default function App() {
             ))}
           </nav>
         )}
-        {(tela === 'comecar' || tela === 'continuar') && <Entrevista onMudou={atualizar} onSair={() => setTela('inicio')} onDuvida={abrirChat} />}
-        {aberto && tela === 'config' && <Privacidade onSair={() => setTela('inicio')} onRecuperacao={() => setTela('recuperacao')} onRedefinir={() => setTela('redefinir')} />}
-        {aberto && tela === 'documentos' && <Documentos onMudou={atualizar} onSair={() => setTela('inicio')} />}
-        {aberto && tela === 'pendencias' && <Auditoria onSair={() => setTela('inicio')} />}
-        {aberto && tela === 'orientacoes' && <Orientacoes onSair={() => setTela('inicio')} />}
-        {aberto && tela === 'tutor' && <Tutor onSair={() => setTela('inicio')} />}
+        {liberado && (tela === 'comecar' || tela === 'continuar') && <Entrevista onMudou={atualizar} onSair={() => setTela('inicio')} onDuvida={abrirChat} />}
+        {liberado && tela === 'config' && <Privacidade onSair={() => setTela('inicio')} onRecuperacao={() => setTela('recuperacao')} onRedefinir={() => setTela('redefinir')} onJuridico={() => setTela('juridico')} />}
+        {liberado && tela === 'juridico' && <TextosLegais onSair={() => setTela('config')} />}
+        {liberado && tela === 'documentos' && <Documentos onMudou={atualizar} onSair={() => setTela('inicio')} />}
+        {liberado && tela === 'pendencias' && <Auditoria onSair={() => setTela('inicio')} />}
+        {liberado && tela === 'orientacoes' && <Orientacoes onSair={() => setTela('inicio')} />}
+        {liberado && tela === 'tutor' && <Tutor onSair={() => setTela('inicio')} />}
       </main>
-      {aberto && !chatAberto && (
+      {liberado && !chatAberto && (
         <button className="chat-fab" onClick={() => abrirChat()} aria-label="Dúvidas? Pergunte ao assistente">
           <Icone nome="duvidas" /> <span>Dúvidas?</span>
         </button>
       )}
-      {aberto && chatAberto && <Chat msgs={conversa} setMsgs={setConversa} pedido={pedido} onFechar={fecharChat} />}
+      {liberado && chatAberto && <Chat msgs={conversa} setMsgs={setConversa} pedido={pedido} onFechar={fecharChat} />}
       <footer className="foot">{AVISO}</footer>
     </div>
   )

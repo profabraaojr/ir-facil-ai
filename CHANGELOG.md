@@ -1,6 +1,14 @@
 # Changelog
 
 ## [Não lançado]
+### Adicionado
+- Revisão técnico-jurídica (`docs/legal/REVISAO_JURIDICA.md`), Termos de Uso (`TERMOS.md`) e Política de Privacidade reescrita (LGPD).
+- Aceite obrigatório dos Termos e da Política no primeiro uso e a cada nova versão dos textos, registrado no perfil cifrado.
+- Consentimento específico para dados sensíveis (saúde) antes de ler documentos; o servidor local recusa a leitura sem ele (HTTP 428).
+- "Exportar meus dados (JSON)" (portabilidade, LGPD art. 18) e leitura dos textos legais dentro do app.
+- Textos das licenças das fontes (SIL OFL) em `docs/licencas/`.
+
+## [Não lançado]
 - Links agora abrem no navegador do Windows (plugin opener do Tauri), só para sites gov.br; qualquer outro endereço é bloqueado e a janela do app nunca navega para fora. CSP libera fontes embutidas.
 - Assistente de dúvidas (chatbot) com conversa, ciente do andamento da declaração, base curada de 26 respostas, IA local opcional, CPF/CNPJ mascarados e links só da lista oficial.
 - Tutor: anexar, arrastar ou colar print da tela (OCR local, imagem não guardada), com marcação do campo com erro. Corrigido o OCR por palavras, que retornava vazio sem `configs/tsv`.

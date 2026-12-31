@@ -260,3 +260,44 @@ def test_redefinir_avisa_se_arquivo_em_uso(tmp_path):
     c = TestClient(criar_app(tmp_path / "p.db", token="t"))
     assert c.post("/perfil/redefinir", headers=H, json={"confirmacao": "APAGAR"}).status_code == 409
     a.con.close()
+
+
+# ---------- consentimento, exportação e textos legais ----------
+def test_consentimento_registra_versao_e_exige_auth(tmp_path):
+    c = novo_cliente(tmp_path)
+    assert c.get("/consentimento", headers=H).json() == {"termos": False, "dados_sensiveis": False, "versao": "2026-12-30"}
+    assert c.post("/consentimento", json={"tipo": "termos"}).status_code == 401
+    assert c.post("/consentimento", headers=H, json={"tipo": "outro"}).status_code == 422
+    assert c.post("/consentimento", headers=H, json={"tipo": "termos"}).json()["termos"] is True
+    assert c.get("/consentimento", headers=H).json()["dados_sensiveis"] is False
+    # persiste no perfil e vale só para a versão atual dos textos
+    c2 = TestClient(criar_app(tmp_path / "p.db", token="t"))
+    c2.post("/perfil/desbloquear", headers=H, json={"senha": "senha-sintetica"})
+    assert c2.get("/consentimento", headers=H).json()["termos"] is True
+
+
+def test_documentos_exigem_consentimento_para_dados_sensiveis(tmp_path):
+    c = novo_cliente(tmp_path)
+    c.post("/pastas", headers=H, json={"caminho": str(tmp_path)})
+    r = c.post("/documentos/analisar", headers=H, json={"caminho": str(tmp_path / "x.pdf")})
+    assert r.status_code == 428
+    c.post("/consentimento", headers=H, json={"tipo": "dados_sensiveis"})
+    assert c.post("/documentos/analisar", headers=H, json={"caminho": str(tmp_path / "x.pdf")}).status_code in (403, 422)
+
+
+def test_exportar_nao_vaza_segredos(tmp_path, smtp_falso):
+    c = novo_cliente(tmp_path)
+    c.post("/entrevista/responder", headers=H, json={"pergunta_id": "autonomo", "valor": True})
+    c.post("/recuperacao/configurar", headers=H, json={"email": "maria@exemplo.test", "smtp": SMTP})
+    r = c.get("/exportar", headers=H)
+    d = r.json()
+    assert d["respostas"] == {"autonomo": True} and d["trilha"] and "exportado_em" in d
+    assert "smtp" not in d["configuracoes"] and "senha-de-app-sintetica" not in r.text and "senha-sintetica" not in r.text
+    assert c.get("/exportar").status_code == 401
+    assert TestClient(criar_app(tmp_path / "b.db", token="t")).get("/exportar", headers=H).status_code == 423
+
+
+def test_juridico_entrega_os_textos():
+    c = TestClient(criar_app(__import__("pathlib").Path(__import__("tempfile").mkdtemp()) / "j.db", "senha-sintetica", token="t"))
+    d = c.get("/juridico", headers=H).json()
+    assert "Política de Privacidade" in d["privacidade"] and "Termos de Uso" in d["termos"] and d["versao"] == "2026-12-30"

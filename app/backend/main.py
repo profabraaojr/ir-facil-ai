@@ -7,6 +7,7 @@ import os
 import secrets
 import time
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -36,6 +37,7 @@ from core.document_processing.extract import (
 )
 from core.fiscal_rules.ex2027 import registro_2027
 from core.knowledge import guias
+from core.knowledge.rag import RAIZ
 from core.security.email_recuperacao import (
     ConfigSmtp,
     ErroEnvio,
@@ -45,6 +47,8 @@ from core.security.email_recuperacao import (
 )
 
 EXERCICIO = 2027
+VERSAO_TEXTOS = "2026-12-30"  # muda junto com PRIVACY.md e TERMOS.md; força novo aceite
+CONSENTIMENTOS = ("termos", "dados_sensiveis")
 AVISO = ("Projeto independente e open source. Não possui vínculo institucional "
          "com a Receita Federal do Brasil.")
 
@@ -95,6 +99,10 @@ class ConfigRecuperacao(BaseModel):
 class Recuperar(BaseModel):
     chave: str
     nova_senha: str
+
+
+class Consentimento(BaseModel):
+    tipo: Literal["termos", "dados_sensiveis"]
 
 
 class MensagemChat(BaseModel):
@@ -234,6 +242,40 @@ def criar_app(db_path: Path, senha: str | None = None, token: str | None = None,
             raise HTTPException(409, "o perfil está em uso por outro programa") from e
         return {"ok": True}
 
+    def consentimentos(banco: Armazenamento) -> dict:
+        reg = banco.ler_tudo(0).get("consentimentos", {})
+        return {t: reg.get(t, {}).get("versao") == VERSAO_TEXTOS for t in CONSENTIMENTOS}
+
+    @app.get("/consentimento", dependencies=[Depends(auth)])
+    def ver_consentimento():
+        return {**consentimentos(cofre()), "versao": VERSAO_TEXTOS}
+
+    @app.post("/consentimento", dependencies=[Depends(auth)])
+    def dar_consentimento(c: Consentimento):
+        """Registra o aceite (com data e versão dos textos) dentro do perfil cifrado."""
+        banco = cofre()
+        reg = dict(banco.ler_tudo(0).get("consentimentos", {}))
+        reg[c.tipo] = {"versao": VERSAO_TEXTOS, "em": datetime.now(UTC).isoformat()}
+        banco.gravar(0, "consentimentos", reg, agente="usuario", origem="usuario")
+        return {**consentimentos(banco), "versao": VERSAO_TEXTOS}
+
+    @app.get("/juridico", dependencies=[Depends(auth)])
+    def juridico():
+        def ler(nome: str) -> str:
+            f = RAIZ / nome
+            return f.read_text(encoding="utf-8") if f.exists() else ""
+        return {"versao": VERSAO_TEXTOS, "privacidade": ler("PRIVACY.md"), "termos": ler("TERMOS.md")}
+
+    @app.get("/exportar", dependencies=[Depends(auth)])
+    def exportar():
+        """Portabilidade (LGPD art. 18, V): tudo o que o app guarda sobre você, em JSON legível.
+        Nunca inclui senha, chave de recuperação nem credenciais de SMTP."""
+        banco = cofre()
+        geral = {k: v for k, v in banco.ler_tudo(0).items() if k != "smtp"}
+        return {"exportado_em": datetime.now(UTC).isoformat(), "versao_textos": VERSAO_TEXTOS, "exercicio": EXERCICIO,
+                "respostas": banco.ler_tudo(EXERCICIO), "configuracoes": geral, "documentos": banco.listar_documentos(),
+                "trilha": [dict(zip(("quando", "agente", "operacao", "chave"), t, strict=True)) for t in banco.trilha()]}
+
     @app.get("/status", dependencies=[Depends(auth)])
     def status():
         banco = cofre()
@@ -304,6 +346,9 @@ def criar_app(db_path: Path, senha: str | None = None, token: str | None = None,
     @app.post("/documentos/analisar", dependencies=[Depends(auth)])
     def analisar(a: Arquivo):
         banco = cofre()
+        if not consentimentos(banco)["dados_sensiveis"]:
+            # documentos podem conter dados de saúde (LGPD art. 11): exige consentimento específico
+            raise HTTPException(428, "consentimento para dados sensíveis necessário")
         c = Path(a.caminho)
         if not pasta_autorizada(c, pastas()):
             raise HTTPException(403, "pasta não autorizada pelo usuário")

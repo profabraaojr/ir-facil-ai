@@ -170,3 +170,13 @@ kbd { border: 1px solid var(--linha); border-bottom-width: 3px; border-radius: 6
 .chat-form textarea { flex: 1; resize: none; min-height: 44px; max-height: 120px; padding: 10px 12px; border: 2px solid var(--linha); border-radius: 12px; font: inherit; font-size: 1rem; background: var(--superficie); color: var(--tinta); }
 .chat-form textarea:focus { border-color: var(--marca); outline: 3px solid var(--marca-fraca); }
 .chat-nota { margin: 0; padding: 0 14px 10px; font-size: .78rem; color: var(--suave); background: var(--superficie); }
+
+/* ---- textos legais e aceite ---- */
+.check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-weight: 700; }
+.check input { width: 24px; height: 24px; flex: none; margin-top: 2px; accent-color: var(--marca); }
+.legal { font-size: .95rem; padding: 6px 2px; }
+.legal code { background: var(--rebaixo); border-radius: 6px; padding: 1px 6px; font-size: .88em; }
+.tabela { overflow-x: auto; margin: 8px 0; }
+.tabela table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+.tabela th, .tabela td { border: 1px solid var(--linha); padding: 6px 10px; text-align: left; vertical-align: top; }
+.tabela th { background: var(--rebaixo); }

@@ -16,7 +16,9 @@ def ctx(tmp_path):
     d = pymupdf.open()
     d.new_page().insert_text((50, 72), TEXTO, fontsize=9)
     d.save(docs / "informe.pdf")
-    return TestClient(criar_app(tmp_path / "x.db", "s", token="t")), docs, tmp_path
+    c = TestClient(criar_app(tmp_path / "x.db", "s", token="t"))
+    c.post("/consentimento", headers=H, json={"tipo": "dados_sensiveis"})
+    return c, docs, tmp_path
 
 
 def test_pasta_nao_autorizada_bloqueia(ctx):
