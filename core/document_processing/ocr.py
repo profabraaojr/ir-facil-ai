@@ -34,7 +34,7 @@ def ocr_palavras(caminho: Path, idioma: str = "por", timeout: int = 90) -> list[
     """Palavras com caixa delimitadora (para indicar visualmente onde olhar)."""
     env = {**os.environ, "TESSDATA_PREFIX": str(TESSDATA)}
     r = subprocess.run(
-        [_exe(), str(caminho), "stdout", "-l", idioma, "tsv"],
+        [_exe(), str(caminho), "stdout", "-l", idioma, "-c", "tessedit_create_tsv=1"],  # sem depender de configs/tsv
         capture_output=True, text=True, encoding="utf-8", timeout=timeout, env=env, check=False)
     if r.returncode != 0:
         raise RuntimeError("falha no OCR")

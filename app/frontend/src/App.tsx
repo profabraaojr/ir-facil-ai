@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type InfoPerfil, type Pergunta, type Status } from './api'
+import { api, type InfoPerfil, type MensagemChat, type Pergunta, type Status } from './api'
+import { Chat } from './Chat'
 import { Icone, Marca } from './Icones'
 import { ConfigurarRecuperacao, Desbloqueio, Recuperar, RedefinirTudo } from './Telas'
 import { Documentos, Auditoria, Orientacoes, Privacidade, Tutor } from './Telas'
@@ -8,6 +9,7 @@ const AVISO = 'Projeto independente e open source. Não possui vínculo instituc
 const MENU = [
   ['comecar', 'Começar minha declaração', 'Responda perguntas simples, uma de cada vez.', 'comecar', true],
   ['continuar', 'Continuar declaração', 'Retome de onde você parou.', 'continuar', true],
+  ['duvidas', 'Tirar dúvidas com o assistente', 'Pergunte o que não entendeu e receba o que fazer em seguida.', 'duvidas', false],
   ['documentos', 'Organizar meus documentos', 'Leio só as pastas que você autorizar.', 'documentos', false],
   ['pendencias', 'Consultar pendências', 'Veja o que falta e o que precisa de atenção.', 'pendencias', false],
   ['orientacoes', 'Consultar orientações fiscais', 'Onde conseguir cada documento, com links oficiais.', 'orientacoes', false],
@@ -25,6 +27,11 @@ export default function App() {
   const [esqueci, setEsqueci] = useState(false)
   const [novo, setNovo] = useState(false)
   const [redefinindo, setRedefinindo] = useState(false)
+  const [chatAberto, setChatAberto] = useState(false)
+  const [conversa, setConversa] = useState<MensagemChat[]>([])
+  const [pedido, setPedido] = useState<{ id: number; texto: string } | null>(null)
+  const abrirChat = useCallback((texto?: string) => { if (texto) setPedido({ id: Date.now(), texto }); setChatAberto(true) }, [])
+  const fecharChat = useCallback(() => setChatAberto(false), [])
 
   const atualizar = useCallback(() => {
     api.status().then(setStatus).catch(() => setErro('Não consegui atualizar o andamento. Tente novamente.'))
@@ -116,21 +123,27 @@ export default function App() {
         {aberto && tela === 'inicio' && (
           <nav className="tiles" aria-label="O que você quer fazer?">
             {MENU.map(([id, rotulo, desc, icone, destaque]) => (
-              <button key={id} onClick={() => setTela(id)} aria-label={rotulo} aria-describedby={`d-${id}`}
-                className={`tile ${destaque ? 'tile-main' : ''} ${id === 'tutor' ? 'tile-wide' : ''}`}>
+              <button key={id} onClick={() => (id === 'duvidas' ? abrirChat() : setTela(id))} aria-label={rotulo} aria-describedby={`d-${id}`}
+                className={`tile ${destaque ? 'tile-main' : ''} ${id === 'tutor' || id === 'duvidas' ? 'tile-wide' : ''} ${id === 'duvidas' ? 'tile-ouro' : ''}`}>
                 <span className="ico"><Icone nome={icone} /></span>
                 <span><strong>{rotulo}</strong><small id={`d-${id}`}>{desc}</small></span>
               </button>
             ))}
           </nav>
         )}
-        {(tela === 'comecar' || tela === 'continuar') && <Entrevista onMudou={atualizar} onSair={() => setTela('inicio')} />}
+        {(tela === 'comecar' || tela === 'continuar') && <Entrevista onMudou={atualizar} onSair={() => setTela('inicio')} onDuvida={abrirChat} />}
         {aberto && tela === 'config' && <Privacidade onSair={() => setTela('inicio')} onRecuperacao={() => setTela('recuperacao')} onRedefinir={() => setTela('redefinir')} />}
         {aberto && tela === 'documentos' && <Documentos onMudou={atualizar} onSair={() => setTela('inicio')} />}
         {aberto && tela === 'pendencias' && <Auditoria onSair={() => setTela('inicio')} />}
         {aberto && tela === 'orientacoes' && <Orientacoes onSair={() => setTela('inicio')} />}
         {aberto && tela === 'tutor' && <Tutor onSair={() => setTela('inicio')} />}
       </main>
+      {aberto && !chatAberto && (
+        <button className="chat-fab" onClick={() => abrirChat()} aria-label="Dúvidas? Pergunte ao assistente">
+          <Icone nome="duvidas" /> <span>Dúvidas?</span>
+        </button>
+      )}
+      {aberto && chatAberto && <Chat msgs={conversa} setMsgs={setConversa} pedido={pedido} onFechar={fecharChat} />}
       <footer className="foot">{AVISO}</footer>
     </div>
   )
@@ -146,7 +159,7 @@ function Painel(p: { titulo: string; children: React.ReactNode; onSair: () => vo
   )
 }
 
-function Entrevista({ onMudou, onSair }: { onMudou: () => void; onSair: () => void }) {
+function Entrevista({ onMudou, onSair, onDuvida }: { onMudou: () => void; onSair: () => void; onDuvida: (texto: string) => void }) {
   const [p, setP] = useState<Pergunta | null>(null)
   const [num, setNum] = useState('')
   const carregar = () => api.proxima().then(setP)
@@ -172,6 +185,7 @@ function Entrevista({ onMudou, onSair }: { onMudou: () => void; onSair: () => vo
           <button disabled={num === '' || isNaN(Number(num)) || Number(num) < 0} onClick={() => enviar(p.id, Number(num))} className="btn btn-primary">Confirmar</button>
         </div>
       )}
+      <p className="mt-4"><button onClick={() => onDuvida(`Explique com palavras simples: ${p.texto} Por que isso importa e onde acho o documento?`)} className="btn btn-quiet btn-sm">Não entendi esta pergunta</button></p>
       <button onClick={onSair} className="link mt-5">Salvar e voltar ao início</button>
     </section>
   )

@@ -281,9 +281,32 @@ export function Tutor({ onSair }: { onSair: () => void }) {
   const [auth, setAuth] = useState(false)
   const [o, setO] = useState<Orientacao | null>(null)
   const [msg, setMsg] = useState('')
+  const [img, setImg] = useState<string | null>(null)
+  const [dim, setDim] = useState<{ w: number; h: number } | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const [solto, setSolto] = useState(false)
   const ver = async () => { try { setO(await api.tutorOrientar()); setMsg('') } catch { setMsg('Não consegui ler a tela agora.') } }
+  const carregar = (f: File | null | undefined) => {
+    if (!f) return
+    if (!f.type.startsWith('image/')) { setMsg('Use um print em imagem (PNG ou JPG).'); return }
+    if (f.size > 10 * 1024 * 1024) { setMsg('O print tem mais de 10 MB. Recorte só a parte da tela que importa.'); return }
+    const r = new FileReader()
+    r.onload = () => { setImg(String(r.result)); setO(null); setMsg('') }
+    r.readAsDataURL(f)
+  }
+  const analisar = async () => {
+    if (!img) return
+    setOcupado(true)
+    try { setO(await api.tutorOrientarImagem(img)); setMsg('') }
+    catch (e) {
+      setMsg(e instanceof ErroApi && e.status === 503 ? 'Não consegui ler o texto do print. Instale o Tesseract OCR (veja o guia de instalação).'
+        : e instanceof ErroApi && e.status === 422 ? 'Este arquivo não parece um print válido (PNG, JPG ou WEBP, até 10 MB).'
+        : 'Não consegui analisar o print agora.')
+    } finally { setOcupado(false) }
+  }
+  const d = o?.destaque
   return (
-    <section className="card">
+    <section className="card" onPaste={(e) => carregar(Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/')))}>
       <h2 className="h2 mb-3">Tutor de tela</h2>
       <p className="mb-3">Eu só <b>olho</b> a janela que estiver aberta e explico o que fazer. Não clico, não digito e não envio nada. Telas de login, senha, código ou certificado eu não leio.</p>
       {!auth
@@ -292,12 +315,33 @@ export function Tutor({ onSair }: { onSair: () => void }) {
             <button onClick={ver} className="btn btn-primary">Olhar minha tela agora</button>
             <button onClick={async () => { await api.tutorRevogar(); setAuth(false); setO(null) }} className="btn btn-quiet">Parar de olhar</button>
           </div>}
+
+      <h3 className="h3 mb-2 mt-6">Ou anexe um print da tela</h3>
+      <div className={`drop ${solto ? 'drop-on' : ''}`} onDragOver={(e) => { e.preventDefault(); setSolto(true) }} onDragLeave={() => setSolto(false)}
+        onDrop={(e) => { e.preventDefault(); setSolto(false); carregar(e.dataTransfer.files[0]) }}>
+        <p className="mb-2"><b>Arraste o print até aqui</b>, escolha um arquivo ou cole com <kbd>Ctrl</kbd> + <kbd>V</kbd>.</p>
+        <p className="mb-3 text-sm text-muted">Dica: aperte <kbd>Win</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>, selecione a parte da tela e depois cole aqui.</p>
+        <input id="print-arquivo" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" className="sr-only" onChange={(e) => { carregar(e.target.files?.[0]); e.target.value = '' }} />
+        <label htmlFor="print-arquivo" className="btn btn-quiet">Escolher print</label>
+      </div>
+      {img && (
+        <div className="mt-4">
+          <div className="shot">
+            <img src={img} alt="Print anexado" onLoad={(e) => setDim({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
+            {d && dim && <span className="shot-box" style={{ left: `${(d.x / dim.w) * 100}%`, top: `${(d.y / dim.h) * 100}%`, width: `${(d.w / dim.w) * 100}%`, height: `${(d.h / dim.h) * 100}%` }} />}
+          </div>
+          <p className="my-2 text-sm text-muted">O print é lido só no seu computador e não é guardado.</p>
+          <button onClick={analisar} disabled={ocupado} className="btn btn-primary mr-2">{ocupado ? 'Lendo…' : 'Analisar este print'}</button>
+          <button onClick={() => { setImg(null); setO(null); setDim(null) }} className="btn btn-quiet">Remover</button>
+        </div>
+      )}
+
       {msg && <p role="alert" className="alert alert-crit mt-3">{msg}</p>}
       {o && (
         <div className={`alert mt-4 ${o.bloqueada ? 'alert-warn' : 'alert-ok'}`}>
           <p className="font-semibold">{o.mensagem}</p><p className="mt-1"><b>Próximo passo:</b> {o.proximo_passo}</p>
           {o.erros_na_tela.map((e) => <p key={e} className="text-sm text-crit">⚠ {e}</p>)}
-          <p className="mt-1 text-xs text-muted">Leitura por {o.fonte === 'ocr' ? 'reconhecimento de texto (OCR)' : 'acessibilidade do Windows'}.</p>
+          <p className="mt-1 text-xs text-muted">Leitura por {o.fonte === 'print' ? 'print anexado (reconhecimento de texto)' : o.fonte === 'ocr' ? 'reconhecimento de texto (OCR)' : 'acessibilidade do Windows'}.</p>
         </div>
       )}
       <button onClick={onSair} className="btn btn-quiet mt-4">Voltar</button>

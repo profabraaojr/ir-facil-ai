@@ -1,21 +1,32 @@
 """API local (127.0.0.1). Exige token de sessão no cabeçalho X-Token."""
 from __future__ import annotations
 
+import base64
+import binascii
 import os
 import secrets
 import time
 from dataclasses import asdict
 from pathlib import Path
+from typing import Literal
 
+import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from agents.assistente import Assistente
-from agents.auditor.audit import AVISO_FINAL, auditar
+from agents.auditor.audit import AVISO_FINAL, Nivel, auditar
+from agents.chat import Chatbot
 from agents.interviewer.flow import progresso, proxima, validar
 from agents.llm import OllamaLocal
-from agents.screen_tutor.tutor import ConsentimentoNegado, Tutor, capturar_e_orientar
+from agents.screen_tutor.tutor import (
+    ConsentimentoNegado,
+    ImagemInvalida,
+    Tutor,
+    capturar_e_orientar,
+    orientar_imagem,
+)
 from core.database.store import Armazenamento, ChaveRecuperacaoInvalida, SenhaIncorreta
 from core.document_processing.extract import (
     EXTENSOES,
@@ -86,6 +97,19 @@ class Recuperar(BaseModel):
     nova_senha: str
 
 
+class MensagemChat(BaseModel):
+    papel: Literal["usuario", "assistente"]
+    texto: str = Field(max_length=2000)
+
+
+class ConversaChat(BaseModel):
+    mensagens: list[MensagemChat] = Field(min_length=1, max_length=40)
+
+
+class ImagemTela(BaseModel):
+    imagem_base64: str = Field(max_length=14_500_000)  # ~10 MB de imagem
+
+
 class Redefinir(BaseModel):
     confirmacao: str
 
@@ -106,7 +130,12 @@ def criar_app(db_path: Path, senha: str | None = None, token: str | None = None,
     cofre = _Cofre()
     tutor = Tutor()
     ollama = OllamaLocal()
-    ia = llm  # provedor injetável (testes); None = detectar Ollama local ao perguntar
+    ia = llm  # provedor injetável (testes); None = detectar Ollama local ao perguntar; False = sem IA
+
+    def provedor_ia():
+        if ia is False:
+            return None
+        return ia or (ollama if ollama.disponivel() else None)
     if senha is not None:
         try:
             cofre.banco = Armazenamento(db_path, senha)
@@ -311,8 +340,31 @@ def criar_app(db_path: Path, senha: str | None = None, token: str | None = None,
     @app.post("/assistente", dependencies=[Depends(auth)])
     def assistente(p: Pergunta):
         cofre()
-        provedor = ia or (ollama if ollama.disponivel() else None)
-        return Assistente(provedor, EXERCICIO).perguntar(p.texto[:500])
+        return Assistente(provedor_ia(), EXERCICIO).perguntar(p.texto[:500])
+
+    @app.post("/chat", dependencies=[Depends(auth)])
+    def chat(c: ConversaChat):
+        """Chatbot de dúvidas. O histórico vem do app (não é guardado) e o estado do usuário é
+        resumido sem valores: só o que falta fazer."""
+        banco = cofre()
+        respostas = banco.ler_tudo(EXERCICIO)
+        docs = banco.listar_documentos()
+        feitas, total = progresso(respostas)
+        p = proxima(respostas)
+        estado = {
+            "respondidas": feitas, "total": total, "proxima_pergunta": p.texto if p else None,
+            "pendencias": [f"{a.problema} ({a.orientacao})" for a in auditar(respostas, docs, EXERCICIO - 1) if a.nivel != Nivel.VERDE][:8],
+            "docs_confirmados": sorted({d["dados"]["tipo"] for d in docs if d["confirmado"]}),
+        }
+        provedor = provedor_ia()
+        msgs = [m.model_dump() for m in c.mensagens]
+        try:
+            return Chatbot(provedor, EXERCICIO).responder(msgs, estado)
+        except (httpx.HTTPError, KeyError, ValueError):
+            if provedor is None:
+                raise
+            # modelo local fora do ar ou respondeu algo inesperado: cai para o modo simples
+            return {**Chatbot(None, EXERCICIO).responder(msgs, estado), "aviso": "ia_indisponivel"}
 
     def _tipos_confirmados() -> set[str]:
         return {d["dados"]["tipo"] for d in cofre().listar_documentos() if d["confirmado"]}
@@ -337,6 +389,20 @@ def criar_app(db_path: Path, senha: str | None = None, token: str | None = None,
             raise HTTPException(403, "autorize a leitura de tela primeiro") from e
         except (OSError, RuntimeError) as e:
             raise HTTPException(500, "não consegui ler a tela") from e
+        return asdict(o)
+
+    @app.post("/tutor/orientar-imagem", dependencies=[Depends(auth)])
+    def tutor_orientar_imagem(i: ImagemTela):
+        """Print anexado pelo usuário (ou colado). Não exige 'autorizar leitura de tela'."""
+        banco = cofre()
+        bruto = i.imagem_base64.split(",", 1)[-1]  # aceita data URL
+        try:
+            dados = base64.b64decode(bruto, validate=True)
+            o = orientar_imagem(tutor, dados, banco.ler_tudo(EXERCICIO), _tipos_confirmados())
+        except (binascii.Error, ValueError, ImagemInvalida) as e:
+            raise HTTPException(422, str(e) if isinstance(e, ImagemInvalida) else "imagem inválida") from e
+        except RuntimeError as e:  # Tesseract ausente ou falhou
+            raise HTTPException(503, "não consegui ler o texto do print; instale o Tesseract OCR") from e
         return asdict(o)
 
     @app.post("/tutor/orientar-texto", dependencies=[Depends(auth)])

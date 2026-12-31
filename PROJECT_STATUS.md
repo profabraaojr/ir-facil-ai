@@ -56,3 +56,9 @@
 ## Atualização 2026-12-30 (visual e preparação para publicar)
 - Redesenho visual completo (index.css com tokens, Icones.tsx, tema escuro, ícone do Tauri trocado). 7 Vitest, e2e e tsc passando. Varredura de segredos e dados pessoais: limpa (árvore e histórico).
 - Pendente para publicar: confirmação do usuário para commit/push, tornar o repositório público, ativar relato privado de vulnerabilidades, atualizar a release v0.1.0 com o instalador novo. Revisão jurídica da privacidade continua pendente.
+
+## Atualização 2026-12-30 (chatbot e print no tutor)
+- Chatbot `/chat` (agents/chat.py): regras próprias (próximo passo, pendências), base `knowledge/faq.json` (26 itens, sem valores de 2027), IA local opcional; histórico só no app; CPF/CNPJ mascarados. Botão flutuante "Dúvidas?" + cartão no menu + "Não entendi esta pergunta" na entrevista.
+- Tutor: `/tutor/orientar-imagem` (print anexado/colado/arrastado, OCR local, sem guardar). `llm=False` em criar_app desliga a IA nos testes (o PC tem Ollama).
+- Testes: 98 pytest, 10 Vitest, e2e. IA real (qwen2.5:3b) testada: não inventou valores e resistiu a injeção; ~10 s por resposta.
+- Pendente: commit/push e release com este instalador (aguardando confirmação).

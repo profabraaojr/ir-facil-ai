@@ -87,3 +87,50 @@ test('"Esqueci minha senha" aparece sempre; sem recuperação ativa explica e of
   fireEvent.click(screen.getByRole('button', { name: 'Apagar tudo e começar do zero' }))
   expect(await screen.findByLabelText(/digite APAGAR/)).toBeInTheDocument()
 })
+
+test('tutor: anexar print mostra a orientação sem precisar autorizar a leitura da tela', async () => {
+  const { api } = await import('./api')
+  const orient = vi.fn().mockResolvedValue({ ficha: 'Dependentes', mensagem: 'Você está na ficha «Dependentes».', proximo_passo: 'Confira os CPFs.',
+    erros_na_tela: [], bloqueada: false, fonte: 'print', destaque: null })
+  ;(api as unknown as Record<string, unknown>).tutorOrientarImagem = orient
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: /Tutor de tela/ }))
+  const arq = new File([new Uint8Array([137, 80, 78, 71])], 'print.png', { type: 'image/png' })
+  fireEvent.change(screen.getByLabelText('Escolher print', { selector: 'input' }), { target: { files: [arq] } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Analisar este print' }))
+  expect(await screen.findByText(/Você está na ficha «Dependentes»/)).toBeInTheDocument()
+  expect(screen.getByText(/print anexado/)).toBeInTheDocument()
+  expect(orient.mock.calls[0][0]).toMatch(/^data:image\/png;base64,/)
+})
+
+test('chatbot: botão flutuante abre, responde, mostra sugestões e links', async () => {
+  const { api } = await import('./api')
+  const chat = vi.fn().mockResolvedValue({ resposta: 'Malha fina é quando a declaração fica retida.\n\nFonte oficial: https://www.gov.br/pt-br/servicos/entregar-documentos-de-malha-fiscal-de-imposto-de-renda',
+    fontes: [], usou_ia: false, sugestoes: ['Como corrijo minha declaração?'] })
+  ;(api as unknown as Record<string, unknown>).chat = chat
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Dúvidas? Pergunte ao assistente' }))
+  expect(screen.getByRole('dialog', { name: 'Assistente de dúvidas' })).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Sua dúvida'), { target: { value: 'o que é malha fina?' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar' }))
+  expect(await screen.findByText(/Malha fina é quando/)).toBeInTheDocument()
+  expect(chat.mock.calls[0][0]).toEqual([{ papel: 'usuario', texto: 'o que é malha fina?' }])
+  expect(screen.getByRole('link', { name: /gov\.br\/pt-br\/servicos/ })).toHaveAttribute('href', expect.stringContaining('https://www.gov.br'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Como corrijo minha declaração?' }))
+  await vi.waitFor(() => expect(chat).toHaveBeenCalledTimes(2))
+  expect(chat.mock.calls[1][0]).toHaveLength(3)  // histórico vai junto
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('chatbot: "Não entendi esta pergunta" abre o chat já perguntando', async () => {
+  const { api } = await import('./api')
+  vi.spyOn(api, 'proxima').mockResolvedValue({ fim: false, id: 'x', texto: 'Você tem dependentes?', porque: 'p', documento: null, tipo: 'sim_nao' })
+  const chat = vi.fn().mockResolvedValue({ resposta: 'Dependente é quem você sustenta.', fontes: [], usou_ia: false, sugestoes: [] })
+  ;(api as unknown as Record<string, unknown>).chat = chat
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Começar minha declaração' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Não entendi esta pergunta' }))
+  expect(await screen.findByText('Dependente é quem você sustenta.')).toBeInTheDocument()
+  expect(chat.mock.calls[0][0][0].texto).toContain('Você tem dependentes?')
+})

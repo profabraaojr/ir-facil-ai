@@ -10,8 +10,9 @@ Assistente para Windows que ajuda você a **organizar as informações e os docu
 - **Entrevista simples**: perguntas uma de cada vez, explicando por que cada uma importa e qual documento você vai precisar.
 - **Organiza seus documentos**: lê PDFs, imagens, DOCX e planilhas das pastas que *você* autorizar e propõe os dados. Nada é aceito sem a sua confirmação.
 - **Pendências em verde, amarelo e vermelho**: mostra o que falta e o que merece atenção.
+- **Assistente de dúvidas (chatbot)**: botão "Dúvidas?" em todas as telas. Explica termos, diz onde conseguir cada documento e orienta o próximo passo com base no ponto em que você está. Funciona sem IA (base curada) e fica mais detalhado com o Ollama local. Nunca inventa valores nem prazos de 2027.
 - **Orientações com links oficiais**: onde conseguir cada informe e como declarar.
-- **Tutor de tela**: olha a janela do programa da Receita e explica o próximo passo. Não clica nem digita nada.
+- **Tutor de tela**: olha a janela do programa da Receita (ou um **print que você anexar, arrastar ou colar com Ctrl+V**) e explica o próximo passo. Não clica nem digita nada.
 - **IA local opcional** (Ollama): responde dúvidas a partir de fontes oficiais, sem enviar nada para a internet.
 
 | Modo escuro | Celular / janela estreita |

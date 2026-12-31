@@ -9,12 +9,14 @@ export type Proposta = {
 }
 export type Documento = { sha256: string; arquivo: string; dados: Proposta; confirmado: boolean }
 export type Guia = { titulo: string; texto: string; links: { id: string; titulo: string; url: string }[] }
-export type Orientacao = { ficha: string | null; mensagem: string; proximo_passo: string; erros_na_tela: string[]; bloqueada: boolean; fonte: string }
+export type Orientacao = { destaque?: { x: number; y: number; w: number; h: number } | null; ficha: string | null; mensagem: string; proximo_passo: string; erros_na_tela: string[]; bloqueada: boolean; fonte: string }
 export type Apontamento = {
   nivel: 'VERDE' | 'AMARELO' | 'VERMELHO'; problema: string; motivo: string
   documento: string | null; campo: string | null; orientacao: string; fonte_oficial: string | null
 }
 
+export type MensagemChat = { papel: 'usuario' | 'assistente'; texto: string }
+export type RespostaChat = { resposta: string; fontes: string[]; usou_ia: boolean; sugestoes: string[]; aviso?: string }
 export type InfoPerfil = { existe: boolean; desbloqueado: boolean; recuperacao?: boolean; email_recuperacao?: string | null }
 export type Smtp = { servidor: string; porta: number; usuario: string; senha: string }
 export type ResultadoRecuperacao = { chave: string; enviado: boolean; erro: string | null; smtp_configurado: boolean; email: string }
@@ -70,6 +72,8 @@ export const api = {
   tutorAutorizar: () => req('/tutor/autorizar', { method: 'POST' }),
   tutorRevogar: () => req('/tutor/revogar', { method: 'POST' }),
   tutorOrientar: () => req<Orientacao>('/tutor/orientar', { method: 'POST' }),
+  tutorOrientarImagem: (imagem_base64: string) => req<Orientacao>('/tutor/orientar-imagem', post({ imagem_base64 })),
+  chat: (mensagens: MensagemChat[]) => req<RespostaChat>('/chat', post({ mensagens })),
   tutorHistorico: () => req<Orientacao[]>('/tutor/historico'),
   redefinir: (confirmacao: string) => req<{ ok: boolean }>('/perfil/redefinir', post({ confirmacao })),
   excluir: () => req('/declaracao', { method: 'DELETE' }),

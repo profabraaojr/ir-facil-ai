@@ -3,7 +3,7 @@
 ## Usuário final (Windows)
 1. Baixe o instalador `.exe` na página de Releases do projeto.
 2. Instale o **Ollama** (https://ollama.com) e rode `ollama pull qwen2.5:3b` para ter a IA local (opcional: sem ele o app funciona em modo "fontes oficiais").
-3. Instale o **Tesseract OCR** (UB Mannheim) e coloque `por.traineddata` em `%LOCALAPPDATA%\IRFacilAI\tessdata` para ler imagens e PDFs digitalizados.
+3. Instale o **Tesseract OCR** (necessário para ler imagens e para o tutor analisar prints) (UB Mannheim) e coloque `por.traineddata` em `%LOCALAPPDATA%\IRFacilAI\tessdata` para ler imagens e PDFs digitalizados.
 4. Abra o IR Fácil AI e crie sua senha local. Ative a recuperação por e-mail quando o app oferecer. Se perder senha e chave, "Redefinir tudo" apaga o perfil deste computador e recomeça do zero (não há como recuperar os dados antigos).
 
 ## Desenvolvedor

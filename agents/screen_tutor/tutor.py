@@ -76,8 +76,10 @@ class Tutor:
         return self._autorizado
 
     def orientar_textos(self, titulo: str, textos: list[str], respostas: dict, tipos_docs_confirmados: set[str],
-                        fonte: str = "ui_automation", caixas: list[dict] | None = None) -> Orientacao:
-        if not self._autorizado:
+                        fonte: str = "ui_automation", caixas: list[dict] | None = None,
+                        por_anexo: bool = False) -> Orientacao:
+        # Print anexado: o próprio ato de anexar é o consentimento, nenhuma tela é lida.
+        if not self._autorizado and not por_anexo:
             raise ConsentimentoNegado("autorização de leitura de tela não concedida")
         junto = _n(titulo + " " + " ".join(textos))
         agora = datetime.now(UTC).isoformat()
@@ -136,6 +138,51 @@ def capturar_e_orientar(tutor: Tutor, respostas: dict, tipos: set[str]) -> Orien
         ImageGrab.grab().save(img)
         caixas = ocr_palavras(img)
     return tutor.orientar_textos(titulo, [" ".join(c["texto"] for c in caixas)], respostas, tipos, "ocr", caixas)
+
+
+LIMITE_BYTES = 10 * 1024 * 1024
+LIMITE_PIXELS = 40_000_000  # barra "bombas de descompressão"
+
+
+class ImagemInvalida(ValueError):
+    pass
+
+
+def orientar_imagem(tutor: Tutor, dados: bytes, respostas: dict, tipos: set[str]) -> Orientacao:
+    """Orienta a partir de um print anexado pelo usuário. A imagem só existe em pasta temporária
+    durante o OCR e é apagada em seguida; nada é guardado."""
+    if not dados or len(dados) > LIMITE_BYTES:
+        raise ImagemInvalida("imagem vazia ou maior que 10 MB")
+    from io import BytesIO
+
+    from PIL import Image, UnidentifiedImageError
+
+    from core.document_processing.ocr import ocr_palavras
+
+    try:
+        img = Image.open(BytesIO(dados))
+        if img.format not in ("PNG", "JPEG", "WEBP", "BMP") or img.width * img.height > LIMITE_PIXELS:
+            raise ImagemInvalida("use um print em PNG, JPG, WEBP ou BMP de tamanho normal")
+        img.load()
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as e:
+        raise ImagemInvalida("não consegui abrir este arquivo como imagem") from e
+    with tempfile.TemporaryDirectory() as tmp:
+        arq = Path(tmp) / "print.png"
+        img.convert("RGB").save(arq)  # reescreve: descarta metadados e formatos estranhos
+        caixas = ocr_palavras(arq)
+    return tutor.orientar_textos("", _linhas(caixas), respostas, tipos, "print", caixas, por_anexo=True)
+
+
+def _linhas(caixas: list[dict]) -> list[str]:
+    """Junta as palavras do OCR em linhas de texto (por proximidade vertical), para que uma
+    mensagem de erro apareça sozinha em vez de misturada com a tela inteira."""
+    linhas: list[list[dict]] = []
+    for c in sorted(caixas, key=lambda c: (c["y"], c["x"])):
+        if linhas and abs(c["y"] - linhas[-1][0]["y"]) <= max(6, 0.6 * c["h"]):
+            linhas[-1].append(c)
+        else:
+            linhas.append([c])
+    return [" ".join(p["texto"] for p in sorted(l, key=lambda c: c["x"])) for l in linhas]
 
 
 def _textos_uia(janela, limite: int = 400) -> list[str]:

@@ -1,0 +1,184 @@
+[
+ {
+  "id": "o_que_e",
+  "titulo": "O que é a declaração de Imposto de Renda",
+  "texto": "É o acerto anual de contas com a Receita Federal: você informa o que recebeu, o que pagou e o que possui, e a Receita compara com o que já foi pago ao longo do ano. O resultado pode ser imposto a pagar, restituição ou nada a ajustar.",
+  "palavras": "irpf imposto renda declaracao anual acerto contas restituicao para que serve",
+  "fonte": "declarar_ir"
+ },
+ {
+  "id": "ano_base",
+  "titulo": "Por que a declaração de 2027 fala do ano de 2026",
+  "texto": "A declaração entregue em 2027 (exercício 2027) trata dos rendimentos, despesas e bens do ano anterior, o ano-calendário 2026. Por isso os documentos que você junta são de 2026, com a situação dos bens em 31 de dezembro de 2026.",
+  "palavras": "exercicio ano-calendario ano base 2026 2027 qual ano documentos",
+  "fonte": null
+ },
+ {
+  "id": "quem_declara",
+  "titulo": "Quem precisa declarar",
+  "texto": "A Receita define a cada ano quem é obrigado a declarar. Em geral entram quem recebeu rendimentos acima de um limite, quem teve ganho com venda de bens ou ações, quem tinha bens acima de um valor, quem teve atividade rural e quem morou fora do país. Os limites de 2027 ainda não foram publicados: confirme na página oficial antes de decidir que não precisa declarar.",
+  "palavras": "obrigado obrigatoriedade preciso declarar sou obrigado limite isento devo declarar",
+  "fonte": "meu_imposto_de_renda"
+ },
+ {
+  "id": "informe_rendimentos",
+  "titulo": "Informe de rendimentos: o que é e quem emite",
+  "texto": "É o documento que mostra quanto você recebeu e quanto de imposto foi retido no ano. Quem emite é quem pagou: a empresa onde trabalhou, o INSS, o banco ou a corretora. Você não gera esse documento sozinho, você pede ou baixa dele. Cada fonte pagadora tem o seu.",
+  "palavras": "informe comprovante rendimentos empresa rh banco corretora documento principal",
+  "fonte": "meu_imposto_de_renda"
+ },
+ {
+  "id": "informe_inss",
+  "titulo": "Informe do INSS (aposentadoria e pensão)",
+  "texto": "Quem recebeu aposentadoria ou pensão do INSS costuma conseguir o informe de rendimentos pelo Meu INSS, com login gov.br. Se recebeu de mais de uma fonte, cada uma emite o seu informe.",
+  "palavras": "inss aposentadoria pensao aposentado informe meu inss",
+  "fonte": "meu_inss"
+ },
+ {
+  "id": "completa_simplificada",
+  "titulo": "Declaração completa ou simplificada",
+  "texto": "Na completa você usa as deduções que comprovar (saúde, educação, dependentes e outras). Na simplificada, o programa aplica um desconto padrão sem exigir comprovantes. O programa oficial costuma mostrar qual das duas é mais vantajosa. Quem tem muitas despesas comprovadas tende a se beneficiar da completa.",
+  "palavras": "completa simplificada desconto padrao deducoes qual escolher vantajosa modelo",
+  "fonte": null
+ },
+ {
+  "id": "dependentes",
+  "titulo": "Dependentes",
+  "texto": "Você pode incluir dependentes, como filhos e cônjuge, nas condições definidas pela Receita (idade, estudo, renda). Cada dependente precisa ter CPF e só pode constar como dependente de uma pessoa na mesma declaração. Se o dependente teve rendimentos, eles em geral devem ser informados junto. Confira as condições no programa oficial.",
+  "palavras": "dependente filho filha conjuge pai mae dependentes quem posso incluir cpf dependente",
+  "fonte": "perguntas_ir"
+ },
+ {
+  "id": "despesas_medicas",
+  "titulo": "Despesas médicas",
+  "texto": "Gastos com saúde (consultas, exames, internações, plano de saúde) podem ser deduzidos na declaração completa. Guarde recibos ou notas com nome do prestador, CPF ou CNPJ, valor e data. Se o plano ou outra pessoa reembolsou parte, esse valor não pode ser deduzido. Diferente da educação, a saúde costuma não ter teto de valor, mas confirme as regras do ano.",
+  "palavras": "medico medicas saude consulta exame dentista psicologo plano de saude recibo deducao hospital",
+  "fonte": "perguntas_ir"
+ },
+ {
+  "id": "educacao",
+  "titulo": "Despesas com educação",
+  "texto": "Mensalidades de ensino regular (infantil ao superior), técnico e profissionalizante podem ser deduzidas na declaração completa, para você e seus dependentes, até um limite anual por pessoa definido pela Receita. Cursos livres, como idiomas, em geral não entram. Guarde os comprovantes com CNPJ da instituição.",
+  "palavras": "educacao escola faculdade curso mensalidade universidade colegio deducao limite anual",
+  "fonte": "perguntas_ir"
+ },
+ {
+  "id": "previdencia",
+  "titulo": "Previdência privada: PGBL e VGBL",
+  "texto": "A contribuição ao PGBL pode ser deduzida dentro de um percentual dos seus rendimentos tributáveis (nos anos anteriores, 12%; confirme o do exercício). O VGBL não dá dedução na declaração. Peça o informe de rendimentos à instituição.",
+  "palavras": "previdencia privada pgbl vgbl plano aposentadoria complementar deducao",
+  "fonte": null
+ },
+ {
+  "id": "bens_direitos",
+  "titulo": "Bens e direitos: qual valor informar",
+  "texto": "Imóveis, veículos, contas e investimentos entram na ficha Bens e Direitos. Em geral informa-se o valor pelo qual o bem foi adquirido (custo), não o valor de mercado de hoje, e a situação em 31 de dezembro. Guarde escritura, documento do veículo e extratos.",
+  "palavras": "bens direitos imovel carro veiculo casa apartamento valor de mercado custo aquisicao patrimonio conta",
+  "fonte": "perguntas_ir"
+ },
+ {
+  "id": "investimentos",
+  "titulo": "Investimentos: poupança, CDB, ações e fundos",
+  "texto": "Bancos e corretoras emitem o informe de rendimentos com saldos e rendimentos do ano. Poupança tem tratamento próprio de isenção; CDB, fundos e ações podem ter imposto retido ou a pagar. Venda de ações e criptoativos pode ter regras específicas: se movimentou bastante, considere um contador.",
+  "palavras": "investimento poupanca cdb acoes fundos corretora cripto bolsa dividendos tesouro renda fixa",
+  "fonte": "perguntas_ir"
+ },
+ {
+  "id": "aluguel",
+  "titulo": "Aluguel recebido",
+  "texto": "Aluguel recebido de pessoa física é rendimento tributável e pode exigir recolhimento mensal (carnê-leão). Aluguel recebido por meio de imobiliária pode ter o imposto retido. Guarde contratos e recibos. Se você paga aluguel, isso em geral não é dedutível.",
+  "palavras": "aluguel alugado inquilino imobiliaria carne-leao locacao imovel alugado recebo aluguel",
+  "fonte": null
+ },
+ {
+  "id": "autonomo_mei",
+  "titulo": "Autônomo, freelancer e MEI",
+  "texto": "Quem presta serviço por conta própria declara esses ganhos com regras diferentes do salário e precisa dos recibos ou notas emitidas. O MEI tem parte do lucro tratada como isenta, mas isso depende da sua contabilidade. Nesse caso, procure orientação de um contador para não declarar errado.",
+  "palavras": "autonomo mei freelancer pj prestador servicos recibos nota fiscal conta propria microempreendedor",
+  "fonte": null
+ },
+ {
+  "id": "venda_bens",
+  "titulo": "Vendi ou comprei imóvel, veículo ou ações",
+  "texto": "Vender bem por valor maior que o custo pode gerar ganho de capital, com imposto sobre o lucro e prazo curto para pagamento. Compras e vendas do ano devem constar na declaração. É um caso em que vale confirmar com a Receita ou com um contador.",
+  "palavras": "vendi vendeu venda compra comprei imovel veiculo ganho de capital lucro darf",
+  "fonte": null
+ },
+ {
+  "id": "exterior",
+  "titulo": "Dinheiro ou bens no exterior",
+  "texto": "Contas, bens e rendimentos fora do Brasil têm obrigações próprias de declaração, que podem incluir conversão de moeda e prestação de informações adicionais. É um caso complexo: confira na página oficial e considere um contador.",
+  "palavras": "exterior fora do brasil estrangeiro conta no exterior dolar moeda",
+  "fonte": "meu_imposto_de_renda"
+ },
+ {
+  "id": "malha_fina",
+  "titulo": "Malha fina",
+  "texto": "É quando a declaração fica retida para conferência por causa de inconsistências, como valores diferentes do informe da fonte pagadora, despesas sem comprovação ou CPF de dependente repetido. Você consulta a situação no Meu Imposto de Renda e pode entregar documentos ou corrigir. Declarar com os informes em mãos reduz muito o risco.",
+  "palavras": "malha fina retida pendencia inconsistencia fiscalizacao cair na malha o que e",
+  "fonte": "malha_fiscal"
+ },
+ {
+  "id": "retificar",
+  "titulo": "Errei a declaração: como corrigir",
+  "texto": "Se você já enviou e percebeu um erro ou esquecimento, é possível enviar uma declaração retificadora, que substitui a anterior. Faça isso o quanto antes e guarde o recibo da nova entrega.",
+  "palavras": "errei erro retificar retificadora corrigir esqueci incluir mudar declaracao enviada",
+  "fonte": "retificar"
+ },
+ {
+  "id": "restituicao",
+  "titulo": "Restituição",
+  "texto": "Se você pagou mais imposto do que devia, recebe a diferença de volta. A Receita paga em lotes, em datas divulgadas por ela. Você consulta a situação no serviço oficial de consulta de restituição. Datas de 2027 ainda não foram publicadas.",
+  "palavras": "restituicao restituir receber dinheiro lote quando recebo reembolso imposto a restituir",
+  "fonte": "restituicao"
+ },
+ {
+  "id": "prazo_multa",
+  "titulo": "Prazo de entrega e atraso",
+  "texto": "O prazo de entrega é definido pela Receita a cada ano e costuma ir de março a maio. As datas de 2027 ainda não foram publicadas. Entregar fora do prazo pode gerar multa, calculada pela Receita. Acompanhe a página oficial.",
+  "palavras": "prazo data entrega quando multa atraso ate quando limite maio abril",
+  "fonte": null
+ },
+ {
+  "id": "guardar_docs",
+  "titulo": "Quanto tempo guardar os documentos",
+  "texto": "Guarde recibos, informes e comprovantes por pelo menos 5 anos, pois a Receita pode pedir a comprovação nesse período. Digitalizar e organizar em pastas por ano ajuda.",
+  "palavras": "guardar guardo documentos quanto tempo anos comprovantes arquivar",
+  "fonte": null
+ },
+ {
+  "id": "pre_preenchida",
+  "titulo": "Declaração pré-preenchida",
+  "texto": "O programa oficial pode importar dados que a Receita já tem, como informes de fontes pagadoras. Isso economiza tempo, mas você deve conferir tudo com seus documentos, pois dados podem estar incompletos ou desatualizados.",
+  "palavras": "pre-preenchida preenchida importar automatica dados receita ja tem",
+  "fonte": "declarar_ir"
+ },
+ {
+  "id": "govbr_ecac",
+  "titulo": "Conta gov.br e e-CAC",
+  "texto": "Para acessar serviços da Receita, como o Meu Imposto de Renda e o e-CAC, você usa a conta gov.br. Alguns serviços exigem nível prata ou ouro. Se tiver dificuldade de acesso, use o atendimento virtual oficial. O IR Fácil AI nunca pede sua senha gov.br.",
+  "palavras": "gov.br govbr ecac e-cac login senha acesso conta nivel prata ouro entrar",
+  "fonte": "atendimento_virtual"
+ },
+ {
+  "id": "golpes",
+  "titulo": "Golpes: como se proteger",
+  "texto": "A Receita não pede pagamento nem dados pessoais por link em mensagem, e-mail ou WhatsApp. Desconfie de promessas de restituição rápida e de pedido de pagamento fora do documento oficial. Acesse sempre digitando o endereço gov.br. Na dúvida, consulte a página de golpes da Receita.",
+  "palavras": "golpe golpes fraude falso link whatsapp sms email suspeito seguro desconfio",
+  "fonte": "e_golpe"
+ },
+ {
+  "id": "o_app",
+  "titulo": "O que este app faz e não faz",
+  "texto": "O IR Fácil AI organiza suas informações e documentos, avisa o que falta e explica o próximo passo. Ele não calcula o imposto de 2027, porque as regras ainda não foram publicadas, e não envia a declaração: a entrega é feita no programa oficial da Receita. Seus dados ficam só neste computador.",
+  "palavras": "app aplicativo ia facil o que faz entrega envia calcula declaracao enviar programa oficial",
+  "fonte": null
+ },
+ {
+  "id": "contador",
+  "titulo": "Quando procurar um contador",
+  "texto": "Vale procurar um contador em casos como atividade rural, bens no exterior, venda de imóveis ou ações com lucro, herança, muitos rendimentos de fontes diferentes ou notificação da Receita. Para a maioria dos assalariados com poucas fontes, organizar os informes e conferir tudo costuma bastar.",
+  "palavras": "contador advogado ajuda profissional complexo preciso contratar heranca rural notificacao",
+  "fonte": null
+ }
+]

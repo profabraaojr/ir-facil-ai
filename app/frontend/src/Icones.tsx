@@ -7,6 +7,7 @@ const CAMINHOS: Record<string, string> = {
   config: 'M12 3 4 6v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6l-8-3zm-3 9 2.2 2.2L15.5 10',
   tutor: 'M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   cadeado: 'M6 11V8a6 6 0 0 1 12 0v3m-13 0h14v10H5V11zm7 4v3',
+  duvidas: 'M4 5h16v11H9l-5 4V5zm5 4h6m-6 3h4',
   aviso: 'M12 3 2.5 20h19L12 3zm0 6.5v5m0 3v.01',
 }
 
