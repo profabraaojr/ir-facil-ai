@@ -58,6 +58,7 @@ pub fn run() {
     let token = uuid::Uuid::new_v4().simple().to_string() + &uuid::Uuid::new_v4().simple().to_string();
     let child = iniciar_backend(&token);
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .manage(Backend { token, child: Mutex::new(child) })
         .invoke_handler(tauri::generate_handler![obter_token])
         .build(tauri::generate_context!())

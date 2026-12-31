@@ -62,3 +62,5 @@
 - Tutor: `/tutor/orientar-imagem` (print anexado/colado/arrastado, OCR local, sem guardar). `llm=False` em criar_app desliga a IA nos testes (o PC tem Ollama).
 - Testes: 98 pytest, 10 Vitest, e2e. IA real (qwen2.5:3b) testada: não inventou valores e resistiu a injeção; ~10 s por resposta.
 - Pendente: commit/push e release com este instalador (aguardando confirmação).
+
+- Links no app (2026-12-30): `target=_blank` não abre nada no Tauri; adicionado tauri-plugin-opener com permissão só para https://*.gov.br e tratador de cliques em src/links.ts (14 Vitest). NÃO verificado na janela real: o app instalado do usuário ocupava a porta 8765 durante o teste; script em scratchpad `janela.py` (uiautomation) fica para rodar com o app fechado.
