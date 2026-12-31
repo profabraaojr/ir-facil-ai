@@ -5,6 +5,12 @@ test('perfil, entrevista condicional e conferência', async ({ page }) => {
   await expect(page.getByText('Não possui vínculo institucional')).toBeVisible()
   await page.getByLabel('Senha').fill('senha-sintetica-123')
   await page.getByRole('button', { name: 'Entrar' }).click()
+  // perfil novo: oferece recuperação por e-mail; sem SMTP a chave só aparece na tela
+  await expect(page.getByRole('heading', { name: 'Recuperação de senha por e-mail' })).toBeVisible()
+  await page.getByLabel('Seu e-mail').fill('maria@exemplo.test')
+  await page.getByRole('button', { name: 'Gerar e enviar a chave' }).click()
+  await expect(page.getByLabel('Chave de recuperação')).toHaveText(/^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/)
+  await page.getByRole('button', { name: 'Guardei a chave' }).click()
   await page.getByRole('button', { name: 'Começar minha declaração' }).click()
   await expect(page.getByText('Você trabalhou com carteira assinada em 2026?')).toBeVisible()
   await page.getByRole('button', { name: 'Sim' }).click()

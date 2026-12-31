@@ -11,7 +11,7 @@ import uvicorn
 
 from app.backend.main import criar_app
 
-PORTA = 8765
+PORTA = int(os.environ.get("IRFACIL_PORT", "8765"))  # só os testes e2e usam outra porta
 _SYNCHRONIZE = 0x00100000
 
 

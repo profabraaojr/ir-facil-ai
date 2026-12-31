@@ -15,6 +15,10 @@ export type Apontamento = {
   documento: string | null; campo: string | null; orientacao: string; fonte_oficial: string | null
 }
 
+export type InfoPerfil = { existe: boolean; desbloqueado: boolean; recuperacao?: boolean; email_recuperacao?: string | null }
+export type Smtp = { servidor: string; porta: number; usuario: string; senha: string }
+export type ResultadoRecuperacao = { chave: string; enviado: boolean; erro: string | null; smtp_configurado: boolean; email: string }
+
 const BASE = import.meta.env.VITE_IRFACIL_API ?? 'http://127.0.0.1:8765'
 let tokenCache: string | null = null
 
@@ -45,7 +49,10 @@ async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
 const post = (body: unknown) => ({ method: 'POST', body: JSON.stringify(body) }) satisfies RequestInit
 
 export const api = {
-  perfil: () => req<{ existe: boolean; desbloqueado: boolean }>('/perfil'),
+  perfil: () => req<InfoPerfil>('/perfil'),
+  configurarRecuperacao: (email: string, smtp?: Smtp) => req<ResultadoRecuperacao>('/recuperacao/configurar', post({ email, smtp })),
+  recuperar: (chave: string, nova_senha: string) =>
+    req<{ ok: boolean; chave: string; enviado: boolean; erro: string | null }>('/perfil/recuperar', post({ chave, nova_senha })),
   desbloquear: (senha: string) => req('/perfil/desbloquear', post({ senha })),
   status: () => req<Status>('/status'),
   proxima: () => req<Pergunta>('/entrevista/proxima'),
@@ -64,5 +71,6 @@ export const api = {
   tutorRevogar: () => req('/tutor/revogar', { method: 'POST' }),
   tutorOrientar: () => req<Orientacao>('/tutor/orientar', { method: 'POST' }),
   tutorHistorico: () => req<Orientacao[]>('/tutor/historico'),
+  redefinir: (confirmacao: string) => req<{ ok: boolean }>('/perfil/redefinir', post({ confirmacao })),
   excluir: () => req('/declaracao', { method: 'DELETE' }),
 }

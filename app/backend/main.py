@@ -16,7 +16,7 @@ from agents.auditor.audit import AVISO_FINAL, auditar
 from agents.interviewer.flow import progresso, proxima, validar
 from agents.llm import OllamaLocal
 from agents.screen_tutor.tutor import ConsentimentoNegado, Tutor, capturar_e_orientar
-from core.database.store import Armazenamento, SenhaIncorreta
+from core.database.store import Armazenamento, ChaveRecuperacaoInvalida, SenhaIncorreta
 from core.document_processing.extract import (
     EXTENSOES,
     analisar_arquivo,
@@ -25,6 +25,13 @@ from core.document_processing.extract import (
 )
 from core.fiscal_rules.ex2027 import registro_2027
 from core.knowledge import guias
+from core.security.email_recuperacao import (
+    ConfigSmtp,
+    ErroEnvio,
+    email_valido,
+    enviar_chave,
+    mascarar_email,
+)
 
 EXERCICIO = 2027
 AVISO = ("Projeto independente e open source. Não possui vínculo institucional "
@@ -59,6 +66,28 @@ class TextosTela(BaseModel):
 
 class Senha(BaseModel):
     senha: str
+
+
+class SmtpIn(BaseModel):
+    servidor: str
+    porta: int = 587
+    usuario: str
+    senha: str
+    remetente: str | None = None
+
+
+class ConfigRecuperacao(BaseModel):
+    email: str
+    smtp: SmtpIn | None = None  # omitido = reaproveita o SMTP já salvo, se houver
+
+
+class Recuperar(BaseModel):
+    chave: str
+    nova_senha: str
+
+
+class Redefinir(BaseModel):
+    confirmacao: str
 
 
 class _Cofre:
@@ -97,7 +126,9 @@ def criar_app(db_path: Path, senha: str | None = None, token: str | None = None,
 
     @app.get("/perfil", dependencies=[Depends(auth)])
     def perfil():
-        return {"existe": db_path.exists(), "desbloqueado": cofre.banco is not None}
+        rec = Armazenamento.info_recuperacao(db_path)
+        return {"existe": db_path.exists(), "desbloqueado": cofre.banco is not None,
+                "recuperacao": rec["ativa"], "email_recuperacao": rec["email"]}
 
     @app.post("/perfil/desbloquear", dependencies=[Depends(auth)])
     def desbloquear(s: Senha):
@@ -108,6 +139,70 @@ def criar_app(db_path: Path, senha: str | None = None, token: str | None = None,
         except SenhaIncorreta as e:
             time.sleep(1.0)  # freia tentativa em série
             raise HTTPException(403, "senha incorreta") from e
+        return {"ok": True}
+
+    def enviar_guardado(banco: Armazenamento, chave: str) -> tuple[bool, str | None]:
+        """Envia a chave ao e-mail cadastrado usando o SMTP salvo (cifrado no perfil)."""
+        dados = banco.ler_tudo(0)
+        email, smtp = dados.get("email_recuperacao"), dados.get("smtp")
+        if not email or not smtp:
+            return False, None
+        try:
+            enviar_chave(ConfigSmtp.de_dict(smtp), email, chave)
+            return True, None
+        except ErroEnvio as e:
+            return False, str(e)
+
+    @app.post("/recuperacao/configurar", dependencies=[Depends(auth)])
+    def configurar_recuperacao(c: ConfigRecuperacao):
+        """Gera a chave de recuperação, grava o e-mail e tenta enviá-la. A chave volta na
+        resposta uma única vez: o app a mostra na tela mesmo que o envio falhe."""
+        banco = cofre()
+        email = c.email.strip()
+        if not email_valido(email):
+            raise HTTPException(422, "e-mail inválido")
+        if c.smtp is not None:
+            if not c.smtp.servidor.strip() or not 0 < c.smtp.porta < 65536:
+                raise HTTPException(422, "servidor ou porta inválidos")
+            banco.gravar(0, "smtp", c.smtp.model_dump(), agente="recuperacao", origem="usuario")
+        banco.gravar(0, "email_recuperacao", email, agente="recuperacao", origem="usuario")
+        chave = banco.configurar_recuperacao(mascarar_email(email))
+        enviado, erro = enviar_guardado(banco, chave)
+        return {"chave": chave, "enviado": enviado, "erro": erro,
+                "smtp_configurado": "smtp" in banco.ler_tudo(0), "email": mascarar_email(email)}
+
+    @app.post("/perfil/recuperar", dependencies=[Depends(auth)])
+    def recuperar(r: Recuperar):
+        if len(r.nova_senha) < 8:
+            raise HTTPException(422, "use pelo menos 8 caracteres")
+        try:
+            banco = Armazenamento.recuperar(db_path, r.chave, r.nova_senha)
+        except ChaveRecuperacaoInvalida as e:
+            time.sleep(1.0)  # freia tentativa em série
+            raise HTTPException(403, "chave de recuperação inválida") from e
+        if cofre.banco is not None:
+            cofre.banco.con.close()
+        cofre.banco = banco
+        nova = banco.configurar_recuperacao()  # a chave usada deixa de valer
+        enviado, erro = enviar_guardado(banco, nova)
+        return {"ok": True, "chave": nova, "enviado": enviado, "erro": erro}
+
+    @app.post("/perfil/redefinir", dependencies=[Depends(auth)])
+    def redefinir(r: Redefinir):
+        """Apaga o perfil deste computador (dados, senha e chave de recuperação). Funciona com o
+        perfil bloqueado: é a saída para quem perdeu a senha E a chave. Não há desfazer."""
+        if r.confirmacao.strip().upper() != "APAGAR":
+            raise HTTPException(422, "digite APAGAR para confirmar")
+        if cofre.banco is not None:
+            cofre.banco.con.close()
+            cofre.banco = None
+        tutor.revogar()  # esquece consentimento e histórico do tutor de tela
+        tutor.historico.clear()
+        try:
+            for sufixo in ("", "-wal", "-shm", "-journal"):
+                Path(str(db_path) + sufixo).unlink(missing_ok=True)
+        except PermissionError as e:
+            raise HTTPException(409, "o perfil está em uso por outro programa") from e
         return {"ok": True}
 
     @app.get("/status", dependencies=[Depends(auth)])

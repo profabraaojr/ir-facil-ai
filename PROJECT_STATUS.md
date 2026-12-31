@@ -45,3 +45,14 @@
 - Verificado no app instalado: fechamento normal deixa 0 processos; encerramento forçado do app também deixa 0 (vigia).
 - Release `v0.1.0` (pré-lançamento) atualizada com o instalador corrigido e novo `SHA256.txt`.
 - Ainda não verificado: instalação em máquina limpa; tutor contra o programa real da Receita.
+
+## Atualização 2026-12-30 (recuperação de senha por e-mail)
+- Implementado: chave de dados (DEK) aleatória com dois envelopes (senha e chave de recuperação); migração automática de perfis antigos (sem recifrar). Endpoints `/recuperacao/configurar` e `/perfil/recuperar`; envio por SMTP do usuário (`core/security/email_recuperacao.py`); telas "Esqueci minha senha", configuração (após criar o perfil, em Configurações e banner) e chave exibida uma vez.
+- Testes: 78 pytest (inclui migração de perfil legado, chave errada/antiga, SMTP falso com TLS, segredo não vaza), 5 Vitest, e2e de criação de perfil. `IRFACIL_PORT` permite rodar o e2e sem conflitar com o app instalado.
+- NÃO verificado: envio real por Gmail/Outlook (só SMTP simulado); instalador ainda não regenerado com esta mudança (app instalado continua na versão anterior até novo build).
+
+- Adicionado "Redefinir tudo" (POST /perfil/redefinir, confirmação APAGAR, 409 se o arquivo estiver em uso): 82 pytest, 6 Vitest. Não existe reset remoto: o app é local, cada computador redefine o próprio perfil.
+
+## Atualização 2026-12-30 (visual e preparação para publicar)
+- Redesenho visual completo (index.css com tokens, Icones.tsx, tema escuro, ícone do Tauri trocado). 7 Vitest, e2e e tsc passando. Varredura de segredos e dados pessoais: limpa (árvore e histórico).
+- Pendente para publicar: confirmação do usuário para commit/push, tornar o repositório público, ativar relato privado de vulnerabilidades, atualizar a release v0.1.0 com o instalador novo. Revisão jurídica da privacidade continua pendente.
