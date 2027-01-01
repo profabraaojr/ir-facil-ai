@@ -79,6 +79,15 @@ class TextosTela(BaseModel):
     textos: list[str]
 
 
+MIN_SENHA_NOVA = 12     # perfis novos e senhas trocadas
+MIN_SENHA_ANTIGA = 8    # perfis criados antes desta versão continuam abrindo
+
+
+def atraso_senha(erros: int) -> float:
+    """Espera antes de aceitar nova tentativa, em segundos: 1, 2, 4, ... limitado a 60."""
+    return min(2.0 ** (erros - 1), 60.0)
+
+
 class Senha(BaseModel):
     senha: str
 
@@ -167,15 +176,21 @@ def criar_app(db_path: Path, senha: str | None = None, token: str | None = None,
         return {"existe": db_path.exists(), "desbloqueado": cofre.banco is not None,
                 "recuperacao": rec["ativa"], "email_recuperacao": rec["email"]}
 
+    falhas = {"n": 0}  # tentativas erradas seguidas; zera ao acertar
+
     @app.post("/perfil/desbloquear", dependencies=[Depends(auth)])
     def desbloquear(s: Senha):
-        if len(s.senha) < 8:
-            raise HTTPException(422, "use pelo menos 8 caracteres")
+        criando = not db_path.exists()
+        if len(s.senha) < (MIN_SENHA_NOVA if criando else MIN_SENHA_ANTIGA):
+            raise HTTPException(422, f"use pelo menos {MIN_SENHA_NOVA if criando else MIN_SENHA_ANTIGA} caracteres")
+        if falhas["n"]:
+            time.sleep(atraso_senha(falhas["n"]))  # atraso cresce a cada erro: 1 s, 2 s, 4 s... até 60 s
         try:
             cofre.banco = Armazenamento(db_path, s.senha)
         except SenhaIncorreta as e:
-            time.sleep(1.0)  # freia tentativa em série
+            falhas["n"] += 1
             raise HTTPException(403, "senha incorreta") from e
+        falhas["n"] = 0
         return {"ok": True}
 
     def enviar_guardado(banco: Armazenamento, chave: str) -> tuple[bool, str | None]:
@@ -210,8 +225,8 @@ def criar_app(db_path: Path, senha: str | None = None, token: str | None = None,
 
     @app.post("/perfil/recuperar", dependencies=[Depends(auth)])
     def recuperar(r: Recuperar):
-        if len(r.nova_senha) < 8:
-            raise HTTPException(422, "use pelo menos 8 caracteres")
+        if len(r.nova_senha) < MIN_SENHA_NOVA:
+            raise HTTPException(422, f"use pelo menos {MIN_SENHA_NOVA} caracteres")
         try:
             banco = Armazenamento.recuperar(db_path, r.chave, r.nova_senha)
         except ChaveRecuperacaoInvalida as e:

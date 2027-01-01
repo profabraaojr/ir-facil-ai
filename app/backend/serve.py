@@ -44,9 +44,8 @@ def caminho_perfil() -> Path:
 
 
 if __name__ == "__main__":
+    # O token nunca é impresso: em desenvolvimento, defina IRFACIL_TOKEN no ambiente.
     token = os.environ.get("IRFACIL_TOKEN") or secrets.token_urlsafe(24)
-    if "IRFACIL_TOKEN" not in os.environ:
-        print(f"IRFACIL_TOKEN={token}  (modo desenvolvimento)", flush=True)
     if os.environ.get("IRFACIL_PARENT_PID", "").isdigit() and os.name == "nt":
         vigiar_pai(int(os.environ["IRFACIL_PARENT_PID"]))
     uvicorn.run(criar_app(caminho_perfil(), token=token), host="127.0.0.1", port=PORTA,

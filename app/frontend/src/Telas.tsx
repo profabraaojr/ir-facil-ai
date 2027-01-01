@@ -17,7 +17,7 @@ export function Desbloqueio({ onOk, recuperacao = false, email = null, onEsqueci
   const [msg, setMsg] = useState('')
   const entrar = async () => {
     try { await api.desbloquear(senha); onOk() }
-    catch (e) { setMsg(e instanceof ErroApi && e.status === 403 ? 'Senha incorreta. Esqueceu? Toque em "Esqueci minha senha".' : 'Use pelo menos 8 caracteres.') }
+    catch (e) { setMsg(e instanceof ErroApi && e.status === 403 ? 'Senha incorreta. Esqueceu? Toque em "Esqueci minha senha".' : 'Use pelo menos 12 caracteres.') }
   }
   return (
     <section className="card">
@@ -83,7 +83,7 @@ export function Recuperar({ onOk, onVoltar, email, ativa = true, onRedefinir }: 
   const [res, setRes] = useState<{ chave: string; enviado: boolean; erro: string | null } | null>(null)
   const enviar = async () => {
     try { setRes(await api.recuperar(chave, nova)); setMsg('') }
-    catch (e) { setMsg(e instanceof ErroApi && e.status === 403 ? 'Chave de recuperação inválida.' : 'Use uma nova senha com pelo menos 8 caracteres.') }
+    catch (e) { setMsg(e instanceof ErroApi && e.status === 403 ? 'Chave de recuperação inválida.' : 'Use uma nova senha com pelo menos 12 caracteres.') }
   }
   return (
     <section className="card">
@@ -106,7 +106,7 @@ export function Recuperar({ onOk, onVoltar, email, ativa = true, onRedefinir }: 
           <label className="label" htmlFor="chave-rec">Chave de recuperação</label>
           <input id="chave-rec" value={chave} onChange={(e) => setChave(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
             className="input input-mono mb-3" />
-          <label className="label" htmlFor="nova-senha">Nova senha (mínimo 8 caracteres)</label>
+          <label className="label" htmlFor="nova-senha">Nova senha (mínimo 12 caracteres)</label>
           <input id="nova-senha" type="password" value={nova} onChange={(e) => setNova(e.target.value)} className="input mb-3" />
           {msg && <p role="alert" className="alert alert-crit mb-3">{msg}</p>}
           <button disabled={!chave || nova.length < 8} onClick={enviar} className="btn btn-primary mr-3">Recuperar</button>

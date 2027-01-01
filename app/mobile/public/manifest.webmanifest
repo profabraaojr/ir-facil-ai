@@ -1,0 +1,11 @@
+{
+  "name": "IR Fácil AI",
+  "short_name": "IR Fácil",
+  "description": "Organiza as informações e os documentos do IRPF. Dados só no seu celular.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1d4ed8",
+  "lang": "pt-BR",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
